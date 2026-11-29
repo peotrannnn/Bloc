@@ -441,18 +441,14 @@ const R3D=(()=>{
 
   /* ================= Giao diện: dùng lại thanh trên/dưới của Classic ================= */
   function say(t){flash=t;clearTimeout(flashT);flashT=setTimeout(()=>{flash='';hud();},2600);hud();}
-  /* Ai đó bị loại / rớt mạng / nối lại: thẻ đỏ 6 giây trên dòng trạng thái (như "X rớt mạng" của Classic) + một dòng "// ..." trong lịch sử chat (phím C) */
+  /* Có người bị loại giữa ván (chỉ Rush có: Classic hết ván ngay): thẻ đỏ 6 giây cùng kiểu thẻ "X rớt mạng" của Classic */
   const WHY={timeout:'rớt mạng',resign:'đầu hàng',turn:'hết giờ'};
-  function announce(t,log){notice=t;clearTimeout(noticeT);noticeT=setTimeout(()=>{notice='';hud();},6000);if(log!==false&&typeof Chat!=='undefined')Chat.sys(typeof T==='function'?T(t):t);hud();}
-  /* Phòng chờ báo ai đang online: ghế nào rớt mạng thì hiện thẻ "X rớt mạng" (cả lúc tới lượt mình lẫn lượt người khác), nối lại thì xóa + báo */
+  function announce(t){notice=t;clearTimeout(noticeT);noticeT=setTimeout(()=>{notice='';hud();},6000);hud();}
+  /* Phòng chờ báo ai đang online: ghế nào rớt mạng thì hiện thẻ đỏ "X rớt mạng" (cả lúc tới lượt mình lẫn lượt người khác) tới khi nối lại — y như Classic, không thêm thông báo nào khác */
   function presence(lobby){
     if(!active||!G||!lobby||!lobby.seats)return;
     const now=new Set();
     lobby.seats.forEach((sl,slot)=>{const seat=G.seatOf[slot];if(sl&&seat>=0&&G.st.order.includes(seat)&&sl.online===false&&slot!==G.slot)now.add(seat);});
-    if(!G.st.over){
-      for(const seat of now)if(!offline.has(seat))announce(nameOfSeat(seat)+' rớt mạng');
-      for(const seat of offline)if(!now.has(seat)&&G.st.order.includes(seat))announce(nameOfSeat(seat)+' đã nối lại');
-    }
     offline=G.st.over?new Set():now;hud();
   }
   /* Server từ chối nước vừa gửi (không có rgame đi kèm): mở lại lượt để bấm tiếp */
@@ -476,7 +472,7 @@ const R3D=(()=>{
     const tl=Math.max(0,Math.ceil((endAt-Date.now())/1000));
     const clock=tl?tg(tl<=5?'blink':tl<=10?'warn':'dim','[[timer]] '+tl+'s'):null;   /* đồng hồ lượt: ≤10s vàng, ≤5s đỏ nhấp nháy */
     if(tl&&tl<=10&&st.turn===G.you&&alive()&&lastTick!==tl){lastTick=tl;Sfx.play('ui:tick',{v:tl<=5?1.4:.8});}   /* tick êm, dày dần */
-    const note=notice?tg('warn',notice):null;
+    const note=notice?tg('bad',notice):null;
     if(!alive()){P.push(tg('bad','Bạn bị loại'),'lượt của '+nameOfSeat(st.turn));if(clock)P.push(clock);P.push(...off);if(note)P.push(note);return P;}
     if(st.turn!==G.you){P.push('Lượt của '+nameOfSeat(st.turn));if(clock)P.push(clock);P.push(...off);if(note)P.push(note);if(flash)P.push(tg('bad',flash));return P;}
     if(waiting)return[tg('dim','Đang gửi…'),...off];

@@ -104,15 +104,16 @@ ctx.R3D.exit();must(!ctx.R3D.active,'exited');
   const lob=(on)=>({seats:[0,1,2,3].map(i=>G.seatOf[i]>=0?{name:'x',color:0,ready:true,online:i===slotOf?on:true}:null),you:0,host:0,started:true});
   ctx.R3D.presence(lob(false));run(2);
   must(ctx.statusP.some(x=>Array.isArray(x)&&x[0]==='bad'&&/rớt mạng/.test(x[1])),'thẻ đỏ "X rớt mạng": '+txt());
-  must(sys.some(l=>/rớt mạng/.test(l)),'dòng log rớt mạng: '+JSON.stringify(sys));
+  must(sys.length===0,'rớt mạng không ghi chat (như Classic)');
+  must(ctx.statusP.filter(x=>Array.isArray(x)&&/rớt mạng/.test(x[1])).length===1,'chỉ MỘT thẻ "rớt mạng" (không trùng đỏ + vàng): '+txt());
   ctx.R3D.presence(lob(true));run(2);
   must(!ctx.statusP.some(x=>Array.isArray(x)&&x[0]==='bad'&&/rớt mạng/.test(x[1])),'nối lại thì xóa thẻ đỏ: '+txt());
-  must(sys.some(l=>/đã nối lại/.test(l)),'dòng log đã nối lại');
+  must(sys.length===0&&!ctx.statusP.some(x=>Array.isArray(x)&&/rớt mạng|nối lại/.test(x[1])),'nối lại: không còn thẻ rớt mạng / nối lại nào: '+txt());
   // người bị loại vì hết giờ giữa ván: báo một lần
   sys.length=0;const st3=JSON.parse(JSON.stringify(G.st));RC.eliminate(st3,other);RC.rebuild(st3);
   G={...G,st:st3,last:{by:other,out:'turn'}};ctx.R3D.update(G);run(2);
-  must(sys.some(l=>/hết giờ/.test(l))&&txt().includes('hết giờ'),'thông báo hết giờ: '+txt()+' '+JSON.stringify(sys));
-  ctx.R3D.update(G);must(sys.length===1,'không báo lặp khi rgame gửi lại');
+  must(ctx.statusP.some(x=>Array.isArray(x)&&x[0]==='bad'&&/hết giờ/.test(x[1])),'thẻ đỏ hết giờ: '+txt());
+  ctx.R3D.update(G);must(ctx.statusP.filter(x=>Array.isArray(x)&&/hết giờ/.test(x[1])).length===1,'không báo lặp khi rgame gửi lại');
   // kết thúc vì người cuối cùng rớt mạng / đầu hàng: lý do giống Classic
   for(const [why,vi] of [['timeout','rớt mạng'],['resign','đầu hàng'],['turn','hết giờ']]){
     const g5=JSON.parse(JSON.stringify(G.st)),lose=g5.order.find(x=>x!==G.you);RC.eliminate(g5,lose);RC.rebuild(g5);
