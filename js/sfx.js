@@ -6,6 +6,8 @@
    API chính (đều tự bỏ qua nếu chưa mở khóa AudioContext / đang tắt tiếng):
      Sfx.play(tên,{v:âm lượng,x,z:vị trí thế giới để pan,r:pitch,mat:chất liệu})   một tiếng
      Sfx.step(mat,x,z,v)  Sfx.jet(v)  Sfx.slide(v)  Sfx.setBiome(b)  Sfx.stopAll()
+      Sfx.clock(tl,s)      đồng hồ lượt của MÌNH (tl = giây còn lại, 0 nếu không phải lượt mình; s = đối tượng nơi gọi, để nhớ đã phát tới giây nào):
+                           10 giây cuối tick mỗi giây · mốc 10s một hồi chuông · mốc 5s hai hồi chuông dồn. Dùng chung cho Classic, Hỗn Loạn (ui.js) và Rush (rush3d.js).
    QUAN TRỌNG (lộ thông tin): quân đối thủ nấp trong cỏ KHÔNG được phát tiếng. Nơi gọi phải kiểm tra Pawns.aud(s) trước. */
 const Sfx=(function(){
   const KEY='bloc.snd';
@@ -121,6 +123,13 @@ const Sfx=(function(){
     swish:(d,t,v,o)=>{nz(d,'bandpass',900,2200,.7,t,.2,.05*v,.04);},
     turn:(d,t,v,o)=>{chime(d,[660,880],.13,.32,.07*v,'sine',t);},
     tick:(d,t,v,o)=>{osc(d,'sine',1000,930,t,.05,.07*v,.003,3000);},
+    /* Chuông báo sắp hết giờ: chuông kim loại ngân dài (họa âm KHÔNG nguyên → nghe như chuông thật), vẫn tròn và êm tai */
+    bell:(d,t,v,o)=>{
+      const f=830*o.r;
+      for(const[k,a,dur]of[[1,.14,1.9],[2.01,.06,1.3],[2.76,.05,1],[4.07,.025,.7],[5.4,.02,.5],[8.93,.01,.3]])osc(d,'sine',f*k,f*k,t,dur,a*v,.002,7500);
+      nz(d,'bandpass',3400,3400,2.5,t,.03,.05*v,.001);   /* tiếng "cạch" của búa gõ vào chuông */
+    },
+    bell2:(d,t,v,o)=>{LIB.bell(d,t,v,o);LIB.bell(d,t+.24,v*.95,{r:o.r*1.1});},   /* 5 giây cuối: hai hồi chuông dồn, hồi sau cao hơn chút */
     good:(d,t,v,o)=>{chime(d,[587,740,880],.08,.3,.06*v,'sine',t);},
     bad:(d,t,v,o)=>{chime(d,[392,330],.11,.3,.05*v,'sine',t);},
     /* ===== Bước chân (v = âm lượng; r = pitch) ===== */
@@ -211,6 +220,18 @@ const Sfx=(function(){
     const t=now()+(o.delay||0),v=(o.v===undefined?1:o.v)*rnd(.9,1.1);
     const d=out(b,o.pan!==undefined?o.pan:panOf(o.x,o.z),1);
     f(d,t,v,{r:(o.r||1)*rnd(.95,1.05),mat:o.mat});
+  }
+
+  /* ---- Đồng hồ lượt của mình: tick + chuông ----
+     Gọi mỗi lần vẽ thanh trạng thái. tl > 10 hoặc 0 (không phải lượt mình) → xóa nhớ, nên lượt sau chuông lại kêu.
+     Dựa trên "vừa vượt mốc" chứ không so bằng đúng giây, nên bộ đếm 1 giây của trình duyệt có nhảy cóc (11→9) cũng không lỡ chuông. */
+  function clock(tl,s){
+    if(!tl||tl>10){s.ck=0;return;}
+    if(s.ck===tl)return;
+    const prev=s.ck||11;s.ck=tl;
+    if(prev>5&&tl<=5)play('ui:bell2');            /* vừa qua mốc 5 giây */
+    else if(prev>10&&tl<=10)play('ui:bell');       /* vừa qua mốc 10 giây */
+    else play('ui:tick',{v:tl<=5?1.4:.8});         /* các giây còn lại: tick êm, dày dần */
   }
 
   /* ---- Bước chân theo chất liệu ---- */
@@ -352,7 +373,7 @@ const Sfx=(function(){
   }
 
   return{
-    st,onChange:f=>subs.push(f),play,step,codeAt,matOf,matName,burst,setBiome,stopAll,unlock,setOn,set,syncBtn,prepare(){if(!ctx)build();},
+    st,onChange:f=>subs.push(f),play,clock,step,codeAt,matOf,matName,burst,setBiome,stopAll,unlock,setOn,set,syncBtn,prepare(){if(!ctx)build();},
     jet:v=>setLoop('jet',v),slide:v=>setLoop('slide',v),gust:k=>setLoop('gust',k),
     get on(){return st.on;},
     gift:(g,x,z)=>play('gift_'+g,{x,z,v:1}),

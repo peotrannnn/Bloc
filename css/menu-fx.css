@@ -3,17 +3,17 @@
 #menu{overflow:hidden}
 #menu>.win{position:relative}
 
-/* Quét dòng + tối góc + nhiễu hạt chỉ bùng lên MỘT NHỊP khi bấm nút (js/menu-fx.js bật class .fx trong ~0.35s cùng nhịp VHS).
+/* Quét dòng + tối góc + dải sáng chỉ bùng lên MỘT NHỊP khi bấm nút (js/menu-fx.js bật class .fx trong ~0.35s cùng nhịp VHS).
    Bình thường (không bấm) hai lớp này trong suốt, không tốn gì. */
-#menu::before{content:"";position:absolute;inset:0;z-index:60;pointer-events:none;opacity:0;   /* nhiễu hạt VHS */
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 1 0 0 0 0 .7 0 0 0 1.4 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/180px 180px}
+#menu::before{content:"";position:absolute;left:0;right:0;top:0;height:18%;z-index:60;pointer-events:none;opacity:0;
+  background:linear-gradient(transparent,rgba(var(--gr),.1) 55%,rgba(var(--gr),.03) 90%,transparent)}
 #menu::after{content:"";position:absolute;inset:0;z-index:61;pointer-events:none;opacity:0;
   background:
     radial-gradient(125% 100% at 50% 50%,transparent 55%,rgba(0,0,0,.5) 100%),
     repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
-#menu.fx::before{animation:crtsweep .34s steps(1,end)}
+#menu.fx::before{animation:crtsweep .34s linear}
 #menu.fx::after{animation:crtimp .34s steps(6,end)}
-@keyframes crtsweep{0%{opacity:.2;background-position:0 0}25%{opacity:.14;background-position:-70px 40px}50%{opacity:.09;background-position:50px -90px}75%{opacity:.04;background-position:-30px 70px}100%{opacity:0;background-position:90px -20px}}
+@keyframes crtsweep{0%{opacity:1;transform:translateY(-110%)}100%{opacity:.6;transform:translateY(560%)}}
 @keyframes crtimp{0%{opacity:1}60%{opacity:.7}100%{opacity:0}}
 
 /* Bật màn hình: mỗi lần menu hiện lên, cửa sổ bung ra như CRT vừa bật */

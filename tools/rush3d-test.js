@@ -19,7 +19,7 @@ const ctx={console,document:doc,window:{},THREE:T,performance,requestAnimationFr
   Walls:{mats:['a','b'],drops:[],fades:[],added:[],add(o,r,c,p,i){this.added.push([o,r,c,p,i]);},clear(){this.added.length=0;},hideGhost(){},showGhost(){},update:()=>false,pulse:()=>false},
   Pawns:{list:[{g:{visible:true}}],celStart(s){s.win=false;s.cel={t:0};ctx.celStarted=(ctx.celStarted||0)+1;},celStep(s,dt){s.cel.t+=dt;if(s.cel.t>1)s.cel=null;},bodyGeo:()=>({boundingBox:{max:{y:1},min:{y:0}}}),faceTex:()=>({dispose(){}})},
   Camera:{update:()=>false,baseDist:()=>14,place(){},ty:0,fol:-1,ext:null,follow(i,f){ctx.followed=[i,f];this.fol=i;},cycle(o){ctx.cycled=o;},toggleFollow(i){ctx.toggled=i;},resetView(){this.fol=-1;}},Fireworks:{stop(){},play(p){ctx.fw=p;},update:()=>false},
-  Sfx:{ok:()=>true,play(){},step(){},matName:{},matOf:()=>0,stopAll(){}},
+  Sfx:{ok:()=>true,play(){},clock(){},step(){},matName:{},matOf:()=>0,stopAll(){}},
   Input:{ray:{intersectObject:()=>[]},slotAtPointer:()=>null,aim(){},cellUnder:()=>({r:7,c:4}),ground:()=>({u:4,w:7}),pick:()=>({u:4,w:3})},
   Chat:{attach(){},detach(){},sync(){},sys:t=>sys.push(t),toggle(){},isOpen:false,close(){}},Guide:{open(){}},
   UI:{theme(){},el:{menu:{hidden:false},get info(){return el('info');},get bMove(){return el('bMove');},get bWall(){return el('bWall');},get bRot(){return el('bRot');},get bView(){return el('bView');},get bReset(){return el('bReset');}},

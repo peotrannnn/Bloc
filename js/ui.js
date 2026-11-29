@@ -93,7 +93,7 @@ const UI={
       if(n.offline)return[tg('blink','Mất kết nối'),'đang nối lại…'];
       const tl=n.deadline?Math.max(0,Math.ceil((n.deadline-Date.now())/1000)):0;
       const clock=tl?tg(tl<=5?'blink':tl<=10?'warn':'dim','[[timer]] '+tl+'s'):null;   /* đồng hồ lượt: ≤10s vàng, ≤5s đỏ nhấp nháy */
-      if(tl&&tl<=10&&S.turn===S.me&&n.lastTick!==tl){n.lastTick=tl;Sfx.play('ui:tick',{v:tl<=5?1.4:.8});}   /* đồng hồ lượt: tick êm, dày dần */
+      Sfx.clock(S.turn===S.me?tl:0,n);   /* đồng hồ lượt của mình: tick mỗi giây trong 10s cuối + chuông ở mốc 10s (một hồi) và 5s (hai hồi) */
       const off=n.oppOnline===false?tg('bad',(n.oppName||'đối thủ')+' rớt mạng'):null;
       const hid=S.chaos&&S.hid[1-S.me]?tg('info','[[grass]] ẩn trong cỏ'):null;
       if(S.turn!==S.me){

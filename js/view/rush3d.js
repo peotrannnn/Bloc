@@ -16,7 +16,7 @@ const R3D=(()=>{
   const RC=RushCore,P=CFG.PITCH,YAW=[0,-Math.PI/2,Math.PI,Math.PI/2];   /* camera ở phía +z (ghế 0 Dưới), -x (ghế 1 Trái), -z (ghế 2 Trên), +x (ghế 3 Phải) */
   const JUMP_K=1.15,JUMP_F=.8/JUMP_K,JUMP_L=.2+JUMP_F;                  /* như Pawns: nén 20% đầu · bay · đáp + nhún */
   const landSq=(w,A,e)=>1-A*Math.sin(Math.PI*Math.pow(w,e||.8));
-  let active=false,api=null,G=null,mode='move',orient=0,ghost=null,hc=-1,waiting=false,pend=null,pendTimer=0,lastTick=0,sig='';
+  let active=false,api=null,G=null,mode='move',orient=0,ghost=null,hc=-1,waiting=false,pend=null,pendTimer=0,cue={},sig='';
   let pawns=[],decor=null,bars=[],saved=null,shownWalls=0,first=true,flash='',flashT=0,clock=0,endAt=0,logKey='',celebrated=false,rafOn=false;
   let bodyG=null,t0=0,btnText=null;
   let offline=new Set(),notice='',noticeT=0;   /* offline: ghế đang rớt mạng (giữ ghế ≤45s) · notice: thông báo loại người, hiện thẻ đỏ vài giây như Classic */
@@ -249,7 +249,6 @@ const R3D=(()=>{
     /* Thắng: pháo bông + camera khóa theo quân thắng NGAY khi có kết quả (như Classic), quân tự ăn mừng khi đã đáp xuống ô đích */
     if(st.over){if(!celebrated)celebrate();}else celebrated=false;
     const mine=myTurn();if(mine&&!wasMine&&st.ply>0)Sfx.play('ui:turn');wasMine=mine;   /* tới lượt bạn: chuông 2 nốt rất nhẹ */
-    lastTick=0;
     Stage.invalidate(true);
     applyHints();hud();ensureLoop();
   }
@@ -471,7 +470,7 @@ const R3D=(()=>{
     if(!api.live())return[tg('blink','Mất kết nối'),'đang nối lại…'];
     const tl=Math.max(0,Math.ceil((endAt-Date.now())/1000));
     const clock=tl?tg(tl<=5?'blink':tl<=10?'warn':'dim','[[timer]] '+tl+'s'):null;   /* đồng hồ lượt: ≤10s vàng, ≤5s đỏ nhấp nháy */
-    if(tl&&tl<=10&&st.turn===G.you&&alive()&&lastTick!==tl){lastTick=tl;Sfx.play('ui:tick',{v:tl<=5?1.4:.8});}   /* tick êm, dày dần */
+    Sfx.clock(st.turn===G.you&&alive()?tl:0,cue);   /* tick mỗi giây trong 10s cuối + chuông ở mốc 10s (một hồi) và 5s (hai hồi); xem Sfx.clock */
     const note=notice?tg('bad',notice):null;
     if(!alive()){P.push(tg('bad','Bạn bị loại'),'lượt của '+nameOfSeat(st.turn));if(clock)P.push(clock);P.push(...off);if(note)P.push(note);return P;}
     if(st.turn!==G.you){P.push('Lượt của '+nameOfSeat(st.turn));if(clock)P.push(clock);P.push(...off);if(note)P.push(note);if(flash)P.push(tg('bad',flash));return P;}
@@ -545,7 +544,7 @@ const R3D=(()=>{
 
   /* ================= Vào / ra ================= */
   function enter(a){
-    api=a;G=a.game();active=true;first=true;mode='move';orient=0;ghost=null;waiting=false;pend=null;logKey='';celebrated=false;shownWalls=0;pawns=[];wasMine=false;lastTick=0;infoHtml='';offline=new Set();notice='';
+    api=a;G=a.game();active=true;first=true;mode='move';orient=0;ghost=null;waiting=false;pend=null;logKey='';celebrated=false;shownWalls=0;pawns=[];wasMine=false;cue.ck=0;infoHtml='';offline=new Set();notice='';
     try{Stage.setTerrain(null);}catch(e){}
     try{UI.theme(null);if(typeof Weather!=='undefined')Weather.set(null);}catch(e){}
     Walls.clear();Fireworks.stop();
