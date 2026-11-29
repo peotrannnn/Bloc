@@ -1,5 +1,5 @@
 /* ===== Giao diện "terminal": viền xanh lá trên nền đen. Chỉ là giao diện: ID và hành vi các nút do JS quản lý, không đổi. =====
-   Đổi tông chỉ cần sửa các biến dưới đây (--g là màu chủ đạo). Đường quét dòng CRT chỉ nằm ở nền menu (#menu::before), KHÔNG có trong ván đấu. */
+   Đổi tông chỉ cần sửa các biến dưới đây (--g là màu chủ đạo). Hiệu ứng CRT chỉ nằm ở menu (css/menu-fx.css), KHÔNG có trong ván đấu. */
 :root{--bg:#000;
   --g:#2cff6b;
   --g2:#9dffbb;
@@ -162,8 +162,7 @@ footer button.rm2:not(:disabled){animation-duration:1s}
   background:radial-gradient(70% 55% at 50% 45%,rgba(var(--gr),.09),transparent 70%),
     linear-gradient(rgba(var(--gr),.045) 1px,transparent 1px) 0 0/36px 36px,
     linear-gradient(90deg,rgba(var(--gr),.045) 1px,transparent 1px) 0 0/36px 36px,#000}
-#menu::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,transparent 1px 3px)}
+/* Hiệu ứng CRT (quét dòng, dải sáng, vignette, bật màn hình) nằm ở css/menu-fx.css */
 .win{width:min(340px,92vw);background:rgba(0,10,4,.92);border:1px solid var(--g);
   box-shadow:0 0 0 1px rgba(var(--gr),.24),0 0 26px rgba(var(--gr),.25),inset 0 0 34px rgba(var(--gr),.05)}
 .tb{display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 8px;box-sizing:border-box;
