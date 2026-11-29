@@ -1,17 +1,23 @@
 /* Hộp thoại Cài đặt dùng chung cho menu và trong ván. */
-#st{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.62);color:var(--g);font-family:var(--font);font-size:13px}
-#st .win{background:var(--pn);width:min(410px,92vw);border:1px solid var(--g);box-shadow:0 0 22px rgba(var(--gr),.2)}
-#st .wb{display:flex;flex-direction:column;gap:15px}
+#st{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.62);color:var(--g);font-family:var(--font);font-size:12px}
+#st .win{background:var(--pn);width:min(340px,92vw);max-height:min(560px,calc(100vh - 32px));max-height:min(560px,calc(100dvh - 32px));display:flex;flex-direction:column;border:1px solid var(--g);box-shadow:0 0 22px rgba(var(--gr),.2)}
+#st .tb{flex:0 0 auto}
+/* Thân hộp thoại cuộn được; hàng nút Mặc định/Xong dính đáy để luôn bấm được */
+#st .wb{display:flex;flex-direction:column;gap:11px;padding:12px;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--gd) #000}
+#st .wb::-webkit-scrollbar{width:8px}
+#st .wb::-webkit-scrollbar-track{background:#000}
+#st .wb::-webkit-scrollbar-thumb{background:var(--gd);border:1px solid #000}
+#st .wb::-webkit-scrollbar-thumb:hover{background:var(--g)}
 #st .sub{color:var(--mut);font-size:12px}
 #st .sub::before{content:'// '}
-#st .srow{display:grid;grid-template-columns:1fr 3.5em;grid-template-areas:'l o' 's s';gap:7px 8px;align-items:center}
+#st .srow{display:grid;grid-template-columns:1fr 3.5em;grid-template-areas:'l o' 's s';gap:5px 8px;align-items:center}
 #st .srow span{grid-area:l}
 #st .srow output{grid-area:o;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
 #st .srow input{grid-area:s;width:100%;margin:0;accent-color:var(--g);cursor:pointer;min-height:22px}
 #st .schk{display:flex;align-items:center;gap:9px;cursor:pointer;color:var(--mut)}
 #st .schk input{accent-color:var(--g);width:16px;height:16px;margin:0;cursor:pointer}
 #st.mt .srow{opacity:.45}
-#st .cfb{justify-content:flex-end;gap:8px}
+#st .cfb{justify-content:flex-end;gap:8px;position:sticky;bottom:-12px;margin:0 -12px -12px;padding:8px 12px;background:var(--pn);border-top:1px solid var(--gd)}
 #st .cfb button{min-width:84px}
 #st input:focus-visible{outline:1px solid var(--g);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#st .srow{transition:none}}
@@ -35,7 +41,7 @@
 #st .srow2.lk em{font-style:normal;font-size:12px;color:var(--dis)}
 #st .srow2.lk em::before{content:"[lock] "}
 #st .skg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-#st .skg button{min-width:0;min-height:0;height:28px;padding:0;border:1px solid var(--c);border-radius:0;background:#000;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:none}
+#st .skg button{min-width:0;min-height:0;height:24px;padding:0;border:1px solid var(--c);border-radius:0;background:#000;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:none}
 #st .skg button::before{content:"";width:12px;height:12px;background:var(--c);box-shadow:0 0 6px var(--c)}
 #st .skg button:hover{box-shadow:0 0 0 1px var(--c)}
 #st .skg button[aria-pressed="true"]{box-shadow:0 0 0 2px #000,0 0 0 3px var(--c);background:rgba(255,255,255,.08)}
