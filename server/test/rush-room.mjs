@@ -19,6 +19,8 @@ function makeRoom(){
   room.connect=()=>{const c={open:true,seat:-1,inbox:[],closeCode:null};room.conns.push(c);return c;};
   room.say=(c,o)=>room.logic.onMessage(c,JSON.stringify(o));
   room.drop=async c=>{c.open=false;await room.logic.onClose(c);};
+  /* Giống Cloudflare thật: lúc webSocketClose, getWebSockets() VẪN còn liệt kê kết nối đang đóng */
+  room.dropLive=async c=>{await room.logic.onClose(c);c.open=false;};
   room.alarm=async()=>{room.alarmAt=null;await room.logic.onAlarm();};
   room.last=(c,t)=>{for(let i=c.inbox.length-1;i>=0;i--)if(c.inbox[i].t===t)return c.inbox[i];return null;};
   return room;
@@ -107,7 +109,9 @@ try{
     console.log('6. Bốn người: rớt mạng, quá hạn bị loại, ván tiếp tục');
     const g0=r.last(cs[0],'rgame'),turnSeat=g0.st.turn;
     const cur=cs.find(c=>r.last(c,'rgame').you===turnSeat),other=cs.find(c=>c!==cur);
-    await r.drop(other);
+    await r.dropLive(other);
+    const lobAfter=r.last(cur,'rlobby'),oslot=r.logic.g.slots.indexOf(tok(['P1','P2','P3','P4'][cs.indexOf(other)]));
+    ck(lobAfter&&lobAfter.seats[oslot]&&lobAfter.seats[oslot].online===false,'tắt tab giữa ván → rlobby báo người đó online:false (client hiện "X rớt mạng")');
     ck(!!r.alarmAt,'có báo thức giữ ghế');
     now+=46e3;await r.alarm();
     const g1=r.last(cur,'rgame');

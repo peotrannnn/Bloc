@@ -39,12 +39,13 @@ export class RushLogic{
   /* ----- tiện ích ----- */
   count(){return this.g.slots.filter(Boolean).length;}
   host(){return this.g.slots.findIndex(Boolean);}
-  online(slot){return this.io.conns().some(c=>this.io.getSeat(c)===slot);}
+  /* except = kết nối ĐANG đóng: Cloudflare vẫn liệt kê nó trong lúc webSocketClose, phải loại ra (Classic làm vậy ở bySlot(slot,conn)), nếu không tắt tab vẫn bị coi là online */
+  online(slot,except){return this.io.conns().some(c=>c!==except&&this.io.getSeat(c)===slot);}
   send(ws,m){this.io.send(ws,m);}
   bySlot(slot){return this.io.conns().filter(c=>this.io.getSeat(c)===slot);}
-  lobbySeats(){
+  lobbySeats(except){
     const g=this.g;
-    return g.slots.map((t,i)=>t?{name:g.names[i]||'Người chơi',color:g.colors[i],ready:!!g.ready[i],online:this.online(i)}:null);
+    return g.slots.map((t,i)=>t?{name:g.names[i]||'Người chơi',color:g.colors[i],ready:!!g.ready[i],online:this.online(i,except)}:null);
   }
   /* Số người còn trong phòng (đang online hoặc đang giữ ghế) */
   freeColor(except){
@@ -52,9 +53,9 @@ export class RushLogic{
     for(let c=0;c<NCOL;c++)if(!used.has(c))return c;
     return -1;
   }
-  broadcastLobby(){
-    const seats=this.lobbySeats(),host=this.host();
-    for(const c of this.io.conns()){const me=this.io.getSeat(c);if(me>=0)this.send(c,{t:'rlobby',seats,you:me,host,started:this.g.started});}
+  broadcastLobby(except){
+    const seats=this.lobbySeats(except),host=this.host();
+    for(const c of this.io.conns()){if(c===except)continue;const me=this.io.getSeat(c);if(me>=0)this.send(c,{t:'rlobby',seats,you:me,host,started:this.g.started});}
   }
   snapSt(){const s=this.g.st;return{n:s.n,order:s.order,turn:s.turn,pl:s.pl,wl:s.wl,walls:s.walls,ply:s.ply,over:s.over,winner:s.winner,out:s.out};}
   gameMsgFor(slot){
@@ -199,15 +200,15 @@ export class RushLogic{
   async onClose(ws){
     const g=await this.ensure(),slot=this.io.getSeat(ws);
     if(!g.created||slot<0||!g.slots[slot])return;
-    if(this.online(slot)&&this.io.conns().some(c=>c!==ws&&this.io.getSeat(c)===slot))return;   /* còn kết nối khác của cùng người */
+    if(this.online(slot,ws))return;   /* còn kết nối khác của cùng người */
     if(!g.started){                                                   /* phòng chờ: rời là nhả chỗ ngay */
       g.slots[slot]=null;g.names[slot]='';g.colors[slot]=-1;g.ready[slot]=false;
       if(this.count()===0)g.expireAt=Date.now()+10*60e3;              /* phòng trống: dọn sớm */
-      await this.save();this.broadcastLobby();await this.lobbySync();await this.schedule();return;
+      await this.save();this.broadcastLobby(ws);await this.lobbySync();await this.schedule();return;
     }
-    if(g.over){g.slots[slot]=g.slots[slot];this.broadcastLobby();return;}
+    if(g.over){this.broadcastLobby(ws);return;}
     g.away[slot]=Date.now()+this.grace;                               /* giữa ván: giữ ghế một lúc */
-    await this.save();this.broadcastLobby();await this.schedule();
+    await this.save();this.broadcastLobby(ws);await this.schedule();
   }
   async onAlarm(){
     const g=await this.ensure();
