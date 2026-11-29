@@ -63,6 +63,7 @@ const Input={
           dn.lx=e.clientX;dn.ly=e.clientY;dn.lt=e.timeStamp;return;
         }
       }
+      if(typeof R3D!=='undefined'&&R3D.active){R3D.hover(e);return;}   /* Rush: ô/khe dưới con trỏ */
       if(humanTurn()&&S.mode==='item'){   /* búa / cuốc chim: tường đối thủ gần con trỏ nhất sáng lên */
         const p=this.pick(e),t=p?this.targetNear(p):null,o=S.tgt;
         if((t&&!o)||(!t&&o)||(t&&o&&(t.o!==o.o||t.r!==o.r||t.c!==o.c))){S.tgt=t;if(t)Sfx.play('ui:tickTarget');App.updateGhost();}
@@ -136,6 +137,7 @@ const Input={
 
   act(e){
     this.aim(e);
+    if(typeof R3D!=='undefined'&&R3D.active){R3D.click(e);return;}
     const pi=this.pawnAt();   /* bấm trúng quân: bật/tắt camera bám theo, ưu tiên hơn đi quân/đặt tường (dùng được cả khi máy đang chơi) */
     if(pi>=0){Sfx.play('ui:cam');Camera.toggleFollow(pi);UI.render();return;}
     if(!humanTurn())return;

@@ -1,6 +1,6 @@
 'use strict';
 /* [AUDIO] Nhạc nền, THUẦN ÂM THANH (không đụng trạng thái ván, không cần đồng bộ online). Tiếng môi trường/hiệu ứng nằm ở module sfx riêng, file này CHỈ phát nhạc.
-   Nhạc KHÔNG phát liên tục: một bài (cắt ở ~70-130 giây) mờ vào → mờ ra → im lặng 80-180 giây → bài khác ...  Giữa hai bài luôn có khoảng im nên tai được nghỉ và tiếng sfx nghe rõ.
+   Nhạc KHÔNG phát liên tục: một bài (cắt ở ~90-135 giây) mờ vào → mờ ra → im lặng 80-180 giây → bài khác ...  Giữa hai bài luôn có khoảng im nên tai được nghỉ và tiếng sfx nghe rõ.
    Chọn bài kiểu "túi xáo": phát hết danh sách mới xáo lại, và không bao giờ bốc lại bài vừa phát → không trùng hai bài liên tiếp.
    ĐỂ KHÔNG LAG (mọi thứ nặng đều ở ngoài luồng chính / ngoài lúc đang cần mượt):
    - Stream bằng <audio> (trình duyệt giải mã ở luồng riêng, không nạp cả bài vào RAM như decodeAudioData ~30MB/bài). Chỉ MỘT deck: nạp bài kế trong lúc im lặng nên không cần deck thứ hai.
@@ -16,7 +16,7 @@ const BgAudio=(function(){
     dir:'audio/',               /* thư mục chứa file (cùng origin với trang; để CDN khác thì CDN phải bật CORS rồi gắn el.crossOrigin='anonymous') */
     music:['music/01.mp3','music/02.mp3','music/03.mp3','music/04.mp3','music/05.mp3','music/06.mp3','music/07.mp3'],   /* tên file trong audio/music/; thêm bao nhiêu cũng được */
     trim:.7,                    /* độ lớn riêng của nhạc trước thanh Âm lượng của người chơi (0..1): hạ xuống nếu nhạc to hơn sfx */
-    play:[70,130],              /* giây "trên không" mỗi bài (bài dài hơn thì cắt + fade; ngắn hơn thì theo độ dài bài) */
+    play:[90,135],              /* giây "trên không" mỗi bài: 1:30 đến 2:15 (bài dài hơn thì cắt + fade; ngắn hơn thì theo độ dài bài) */
     fadeIn:[4,6],fadeOut:[5,8], /* giây mờ vào / mờ ra */
     silence:[80,180],           /* giây im lặng giữa hai bài (tính sau khi mờ hết) */
     firstDelay:[50,80],          /* giây chờ sau khi vào ván trước khi tải bài đầu tiên (cho game dựng xong, đỡ giật) */

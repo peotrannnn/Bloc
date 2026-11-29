@@ -49,7 +49,7 @@ async function create(req,env,origin){
 async function quick(req,env,origin){
   let b={};try{b=await req.json();}catch(e){}
   const mode=b.mode||'classic',biome=pickBiome(mode,b.biome);
-  if(!MODES.includes(mode)||biome===undefined)return json({error:'badparams'},400,origin);
+  if(!MODES.includes(mode)||mode==='rush'||biome===undefined)return json({error:'badparams'},400,origin);   /* Rush: chỉ tạo phòng / vào bằng mã / chọn trong danh sách */
   const r=await lobbyOf(env).fetch('https://lobby/quick',{method:'POST',body:JSON.stringify({mode,biome})});
   if(!r.ok)return json({error:'busy'},503,origin);
   return json(await r.json(),200,origin);

@@ -10,10 +10,11 @@ const Guide=(function(){
 
   /* Mục đang hiện: Hỗn Loạn thấy tất cả, Classic chỉ thấy nhóm cơ bản (chỉ số trong E) */
   const chaos=()=>typeof S!=='undefined'&&!!S.chaos;
-  const shown=()=>{const l=[];E.forEach((e,i)=>{if(chaos()||GUIDE.basicGroups.includes(e.grp))l.push(i);});return l;};
+  const rush=()=>typeof R3D!=='undefined'&&R3D.active;   /* đang chơi Rush: hiện mục Rush + cách chơi chung */
+  const shown=()=>{const l=[];E.forEach((e,i)=>{if(rush()?e.rush:(!e.rush&&(chaos()||GUIDE.basicGroups.includes(e.grp))))l.push(i);});return l;};
   const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
   /* **đậm** → <strong> (dựng bằng DOM, không dùng innerHTML) */
-  function rich(node,t){t.split('**').forEach((p,i)=>{if(!p)return;if(i%2){node.appendChild(el('strong','',p));}else node.appendChild(document.createTextNode(p));});return node;}
+  function rich(node,t){T(t).split('**').forEach((p,i)=>{if(!p)return;if(i%2){node.appendChild(el('strong','',p));}else node.appendChild(document.createTextNode(p));});return node;}
 
   /* ----- Giao diện ----- */
   function nav(){
@@ -21,12 +22,12 @@ const Guide=(function(){
     const vis=shown();
     for(const g of GUIDE.groups){
       if(!vis.some(i=>E[i].grp===g))continue;
-      n.appendChild(el('div','gdg',g));
+      n.appendChild(el('div','gdg',T(g)));
       E.forEach((e,i)=>{
         if(e.grp!==g||!vis.includes(i))return;
         const b=el('button','gdi');b.type='button';b.dataset.i=i;
         if(e.item&&CFG.ITEMS[e.item]){const ic=el('span','gde');ic.innerHTML=Icons.svg(CFG.ITEMS[e.item].icon);b.appendChild(ic);}   /* chỉ vật phẩm có biểu tượng (biểu tượng thật của game) */
-        b.appendChild(document.createTextNode(e.name));
+        b.appendChild(document.createTextNode(T(e.name)));
         b.onclick=()=>select(i);n.appendChild(b);
       });
     }
@@ -46,9 +47,9 @@ const Guide=(function(){
     if(!e.vars||!e.vars.length){box.hidden=true;return box;}
     box.classList.add('n'+e.vars.length);
     for(const v of e.vars){
-      const f=el('figure','gdfig'),im=el('img');im.alt=e.name+' - '+v.label;im.src=DIR+v.img;im.draggable=false;
+      const f=el('figure','gdfig'),im=el('img');im.alt=T(e.name)+' - '+T(v.label);im.src=DIR+v.img;im.draggable=false;
       im.onerror=()=>{f.hidden=true;if(!box.querySelector('figure:not([hidden])'))box.hidden=true;};
-      f.appendChild(im);f.appendChild(el('figcaption','',v.label));box.appendChild(f);
+      f.appendChild(im);f.appendChild(el('figcaption','',T(v.label)));box.appendChild(f);
     }
     return box;
   }
@@ -56,7 +57,7 @@ const Guide=(function(){
   function render(){
     const e=E[cur],m=$('gdMain');m.textContent='';m.scrollTop=0;
     m.appendChild(picture(e));
-    m.appendChild(el('h2','',e.name));
+    m.appendChild(el('h2','',T(e.name)));
     m.appendChild(rich(el('p','gdsum'),e.sum));
     const ul=el('ul');for(const t of e.lines)ul.appendChild(rich(el('li'),t));m.appendChild(ul);
     if(e.note&&e.note.length){const n=el('div','gdnote');for(const t of e.note)n.appendChild(rich(el('p'),t));m.appendChild(n);}
@@ -65,7 +66,7 @@ const Guide=(function(){
   /* ----- Mở / đóng ----- */
   function open(){
     if(isOpen||typeof S==='undefined')return;
-    if(builtFor!==chaos()){nav();builtFor=chaos();if(!shown().includes(cur))cur=shown()[0];}   /* đổi Classic ↔ Hỗn Loạn thì dựng lại danh mục */
+    const bf=(rush()?'r':'')+chaos();if(builtFor!==bf){nav();builtFor=bf;if(!shown().includes(cur))cur=shown()[0];}   /* đổi Classic ↔ Hỗn Loạn thì dựng lại danh mục */
     isOpen=true;Tip.hide();
     const g=$('gd'),ft=document.querySelector('footer'),hd=document.querySelector('header');
     g.style.paddingBottom=(ft?ft.offsetHeight:0)+14+'px';g.style.paddingTop=(hd?hd.offsetHeight:0)+14+'px';   /* thanh trên (nút Hướng dẫn nằm ở đó) vẫn nổi lên trên cửa sổ để bấm lại mà đóng */
@@ -99,6 +100,8 @@ const Guide=(function(){
     $('gd').addEventListener('mousedown',ev=>{if(ev.target===$('gd'))close();});   /* bấm ra ngoài cửa sổ = đóng */
   }
   init();
+  /* Đổi ngôn ngữ: danh mục được dựng một lần nên phải dựng lại (đang mở thì vẽ lại luôn) */
+  I18n.onChange(()=>{builtFor=null;if(isOpen){nav();builtFor=(rush()?'r':'')+chaos();select(cur);}});
 
   return{open:()=>open(),close,toggle,onKey,get isOpen(){return isOpen;}};
 })();

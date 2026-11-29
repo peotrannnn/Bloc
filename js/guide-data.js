@@ -23,13 +23,27 @@ const GUIDE={
   terrBiome(b){return b==='balanced'||!b?'meadow':b;}
 };
 
-GUIDE.groups=['Cách chơi','Ô địa hình','Vật phẩm','Sự kiện'];
+GUIDE.groups=['Cách chơi','Ô địa hình','Vật phẩm','Sự kiện','Rush'];
 GUIDE.basicGroups=['Cách chơi'];   /* nhóm hiện ở CẢ Classic; các nhóm còn lại chỉ có ở Hỗn Loạn */
 
 /* Ảnh một ô: ô (4,4) nằm giữa bàn, camera chéo 45° kiểu khối Minecraft */
 const one=(img,cap,code,extra)=>({label:cap,cap,img,shot:Object.assign({biome:'meadow',cells:code==null?[]:[[4,4,code]],look:[4,4]},extra||{})});
 
 GUIDE.entries=[
+  /* ===== Chế độ RUSH (chỉ hiện khi đang chơi Rush; luật ở js/rush-core.js) ===== */
+  {id:'rush',grp:'Rush',rush:true,name:'Chạy đua',
+   sum:'Tối đa 4 người cùng chạy tới **ô trung tâm** của bàn. Ai chạm vô đó trước thì thắng.',
+   lines:[
+     'Mỗi người đứng giữa một cạnh bàn và **đi theo chiều kim đồng hồ**. 2 người: hai cạnh đối diện · 3 người: trống một cạnh · 4 người: đủ bốn cạnh.',
+     'Mỗi lượt chọn **một** việc: **đi quân** một ô hoặc **đặt một bức tường**. Nhảy qua quân đứng kề như Quoridor gốc (không nhảy thẳng được thì rẽ chéo).',
+     'Thanh màu ở mỗi cạnh bàn là **màu quân** của người ngồi cạnh đó.'],
+   note:['Phím tắt: Q đi quân · W đặt tường · R xoay tường · E đổi góc nhìn (kéo chuột để xoay tự do) · C chat và nhật ký ván · I hướng dẫn · O cài đặt · P đầu hàng / chơi lại · Esc thoát.']},
+  {id:'rushwall',grp:'Rush',rush:true,name:'Tường & số lượt',
+   sum:'Tường chặn đường mọi người, kể cả bạn.',
+   lines:[
+     'Số tường mỗi người: **10** (2 người) · **7** (3 người) · **5** (4 người). Mỗi tường dài hai ô.',
+     'Không được đặt chồng/cắt ngang tường khác, và **không được bịt kín** đường tới ô trung tâm của **bất kỳ ai** còn trong ván.',
+     'Mỗi lượt tối đa **90 giây**, hết giờ bị loại. Đầu hàng hoặc rớt mạng quá **45 giây** cũng bị loại; còn một người thì người đó thắng.']},
   {id:'how',grp:'Cách chơi',name:'Cách chơi',
    sum:'Đi tới hàng bên kia trước đối thủ là thắng.',
    lines:[

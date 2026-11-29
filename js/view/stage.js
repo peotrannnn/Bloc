@@ -85,9 +85,10 @@ const Stage={
     base.position.y=-.2;base.castShadow=base.receiveShadow=true;sc.add(base);
     /* Dải đích hai đầu: ngà ở hàng 0 (đích của Trắng), đen ở hàng cuối (đích của Đen) */
     const edgeGeo=new THREE.BoxGeometry(BW,.1,.2),ez=HALF*P+C/2+.125;
+    this.edges=[];   /* giữ lại để chế độ Rush (view/rush3d.js) ẩn hai dải trắng/đen và thay bằng bốn thanh màu quân */
     B.edge.forEach((col,i)=>{
       const m=new THREE.Mesh(edgeGeo,new THREE.MeshStandardMaterial({color:col,roughness:.4}));
-      m.position.set(0,.05,i?ez:-ez);m.receiveShadow=true;sc.add(m);
+      m.position.set(0,.05,i?ez:-ez);m.receiveShadow=true;sc.add(m);this.edges.push(m);
     });
     /* Sàn gỗ: ô sáng (gỗ thích) và ô tối (gỗ óc chó) xen kẽ như bàn cờ vua */
     const wood=[B.woodLight,B.woodDark].map(v=>v.map(([col,seed])=>this.woodTex(col,seed)));

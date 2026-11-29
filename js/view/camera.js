@@ -11,6 +11,10 @@ const Camera={
   face:false,          /* true: ngoài bám vị trí, camera còn lia ra trước mặt quân (dùng lúc thắng) */
   cx:0,cy:0,cz:0,      /* điểm nhìn hiện tại */
   gx:0,gy:0,gz:0,      /* điểm nhìn đích */
+  ext:null,            /* Rush gắn vào đây {pawn(i), behind(i), home()}: quân / góc nhìn mặc định của bàn nhiều người (Classic để null: dùng Pawns.list + homeSide) */
+  pawn(i){return this.ext?this.ext.pawn(i):Pawns.list[i];},
+  behind(i){return this.ext?this.ext.behind(i):(i===0?0:Math.PI);},   /* góc camera đứng sau lưng quân i, nhìn về phía đích */
+  home(){return this.ext?this.ext.home():(homeSide()===0?0:Math.PI);},
 
   baseDist(){
     const C=CFG.CAM,d=this.distOv||(this.fol<0?C.dist:this.face?C.faceDist:C.followDist);
@@ -50,10 +54,10 @@ const Camera={
 
   /* face=true: sau khi khóa vị trí, camera còn quay dần ra phía trước mặt quân (xem update) */
   follow(i,face){
-    const g=Pawns.list[i].g.position;
+    const g=this.pawn(i).g.position;
     this.fol=i;this.face=!!face;this.zoom=1;
     this.gx=g.x;this.gz=g.z;this.gy=CFG.CAM.followLook;
-    this.ty=this.y+angDiff(i===0?0:Math.PI,this.y);   /* ra sau lưng quân, nhìn về phía đích; xoay theo đường ngắn nhất */
+    this.ty=this.y+angDiff(this.behind(i),this.y);   /* ra sau lưng quân, nhìn về phía đích; xoay theo đường ngắn nhất */
     this.tp=face?CFG.CAM.facePitch:CFG.CAM.followPitch;this.td=this.baseDist();
     this.vy=this.vp=0;Stage.invalidate();
   },
@@ -101,14 +105,14 @@ const Camera={
   resetView(){
     if(this.sub)return;
     this.fol=-1;this.gx=this.gy=this.gz=0;
-    this.ty=this.y+angDiff(homeSide()===0?0:Math.PI,this.y);this.tp=CFG.CAM.pitch;this.zoom=1;
+    this.ty=this.y+angDiff(this.home(),this.y);this.tp=CFG.CAM.pitch;this.zoom=1;
     this.td=this.baseDist();this.vy=this.vp=0;Stage.invalidate();
   },
 
   /* Trả về true nếu camera còn đang chuyển động */
   update(dt){
     const C=CFG.CAM;
-    const tg=this.sub||(this.fol>=0?Pawns.list[this.fol]:null);
+    const tg=this.sub||(this.fol>=0?this.pawn(this.fol):null);
     if(tg){
       const s=tg,g=s.g.position;this.gx=g.x;this.gz=g.z;
       /* Mặt quân quay về hướng (sin yaw, cos yaw) trên mặt bàn; camera đứng đúng hướng đó thì nhìn thẳng vào mặt.

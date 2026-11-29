@@ -13,3 +13,18 @@ node_modules/
 .env
 .env.*
 .wrangler/
+
+# Python (tools/*.py sinh ra bộ nhớ đệm bytecode)
+__pycache__/
+*.py[cod]
+
+# Ghi chú / cấu hình riêng cho Claude: không đưa lên repo
+CLAUDE.md
+.claude/
+
+# Gói nén, bản sao lưu, tệp tạm
+*.zip
+*.bak
+*.tmp
+*.swp
+*~

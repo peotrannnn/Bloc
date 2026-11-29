@@ -6,16 +6,32 @@ const Settings=(function(){
   const values=()=>({master:Sfx.st.master,sfx:Sfx.st.sfx,amb:Sfx.st.amb,music:Sfx.st.music,mute:!Sfx.on});
   function paint(){
     if(!el)return;const v=values();
-    for(const [k] of rows){const r=el.querySelector('#st_'+k),o=r.nextElementSibling,p=Math.round(v[k]*100);r.value=p;o.textContent=p+'%';}
+    for(const [k] of rows){const r=el.querySelector('#st_'+k),o=r.nextElementSibling,p=Math.round(v[k]*100);r.value=p;r.style.setProperty('--p',p+'%');o.textContent=p+'%';}
     el.querySelector('#st_mute').checked=v.mute;el.classList.toggle('mt',v.mute);
+    for(const b of el.querySelectorAll('#stSkins button'))b.setAttribute('aria-pressed',b.dataset.id===Skins.get());
   }
   function build(){
     el=document.createElement('div');el.id='st';el.hidden=true;
-    el.innerHTML='<div class="win" role="dialog" aria-modal="true" aria-labelledby="stT"><div class="tb"><span id="stT">Cài đặt</span><button id="stX" class="wx" aria-label="Đóng" title="Đóng (Esc)">X</button></div><div class="wb"><div class="sub">Âm thanh</div>'+rows.map(([k,t])=>'<label class="srow"><span>'+t+'</span><input type="range" id="st_'+k+'" min="0" max="100" step="1"><output>0%</output></label>').join('')+'<label class="schk"><input type="checkbox" id="st_mute"><span>Tắt toàn bộ âm thanh</span></label><div class="cfb"><button id="stReset">Mặc định</button><button id="stOk" class="p">Xong</button></div></div></div>';
+    el.innerHTML='<div class="win" role="dialog" aria-modal="true" aria-labelledby="stT"><div class="tb"><span id="stT">Cài đặt</span><button id="stX" class="wx" aria-label="Đóng" title="Đóng (Esc)">X</button></div><div class="wb"><div class="sub">Âm thanh</div>'+rows.map(([k,t])=>'<label class="srow"><span>'+t+'</span><input type="range" id="st_'+k+'" min="0" max="100" step="1"><output>0%</output></label>').join('')+'<label class="schk"><input type="checkbox" id="st_mute"><span>Tắt toàn bộ âm thanh</span></label>'+
+      '<div class="sub">Giao diện</div>'+
+      '<div class="srow2" data-tn="Theme mặc định" data-tip="Bộ màu của menu, Classic và Rush (nền vẫn đen). Hỗn Loạn luôn theo màu của bản đồ."><span>Theme mặc định</span><div class="skg" id="stSkins" role="group" aria-label="Theme mặc định"></div></div>'+
+      '<div class="srow2" data-tn="Ngôn ngữ"><span>Ngôn ngữ</span><select id="stLang" aria-label="Ngôn ngữ"></select></div>'+
+      '<div class="srow2 lk" data-tn="Theme biome" data-tip="Khi vô bản đồ Hỗn Loạn, giao diện tự đổi theo biome nên không chỉnh ở đây."><span>Theme biome</span><em>tự động theo bản đồ</em></div>'+
+      '<div class="cfb"><button id="stReset">Mặc định</button><button id="stOk" class="p">Xong</button></div></div></div>';
     document.body.appendChild(el);
+    const sg=el.querySelector('#stSkins');   /* ô màu vuông: viền + chấm là màu chủ đạo của bộ, nền đen */
+    for(const s of Skins.list){
+      const b=document.createElement('button');b.type='button';b.dataset.id=s.id;b.dataset.tn=s.name;b.dataset.tip='Bộ màu '+s.name;b.setAttribute('aria-label',s.name);
+      b.style.setProperty('--c',s.g);b.onclick=()=>{Skins.set(s.id);Sfx.play('ui:tick');};sg.appendChild(b);
+    }
+    const lg=el.querySelector('#stLang');   /* tên ngôn ngữ luôn viết bằng chính ngôn ngữ đó, không dịch */
+    for(const [id,name] of I18n.LANGS){const o=document.createElement('option');o.value=id;o.textContent=name;lg.appendChild(o);}
+    lg.value=I18n.lang;lg.onchange=()=>{I18n.set(lg.value);Sfx.play('ui:tick');};
+    I18n.onChange(l=>{lg.value=l;});
+    Skins.onChange(paint);
     for(const [k] of rows){const r=el.querySelector('#st_'+k);r.oninput=()=>{Sfx.set(k,+r.value/100);if(k==='music'&&typeof BgAudio!=='undefined'){}paint();};r.onchange=()=>Sfx.play('ui:tick');}
     el.querySelector('#st_mute').onchange=e=>{Sfx.unlock();Sfx.setOn(!e.target.checked);paint();};
-    el.querySelector('#stReset').onclick=()=>{Sfx.setOn(true);Sfx.set('master',.8);Sfx.set('sfx',1);Sfx.set('amb',.7);Sfx.set('music',.6);paint();};
+    el.querySelector('#stReset').onclick=()=>{Skins.set(Skins.def);Sfx.setOn(true);Sfx.set('master',.8);Sfx.set('sfx',1);Sfx.set('amb',.7);Sfx.set('music',.6);paint();};
     el.querySelector('#stX').onclick=el.querySelector('#stOk').onclick=close;
     el.addEventListener('pointerdown',e=>{if(e.target===el)close();});
     paint();

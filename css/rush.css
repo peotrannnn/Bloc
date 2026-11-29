@@ -1,0 +1,27 @@
+/* Chế độ RUSH: phòng chờ (trong cửa sổ menu, kiểu terminal) + bàn cờ SVG toàn màn hình. */
+#scRush .rkseats{display:flex;flex-direction:column;width:100%;box-sizing:border-box;background:#000;border:1px solid var(--gd);padding:2px}
+#scRush .rkrow{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:2px 6px;border-bottom:1px solid rgba(var(--gr),.12)}
+#scRush .rkrow:last-child{border-bottom:0}
+#scRush .rkrow::before{content:none}
+#scRush .rkrow.me{background:rgba(var(--gr),.12);color:var(--g2)}
+#scRush .rkrow.me .rkn::before{content:"> ";color:var(--g)}
+#scRush .rkrow.empty{color:var(--dis)}
+#scRush .rkn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#scRush .rks{font-size:11px;color:var(--mut);white-space:nowrap}
+#scRush .rks.ok{color:var(--g2)}
+/* Chấm sẵn sàng: cùng cỡ + quầng sáng với chấm số người online (.onc i), nhưng đứng yên; xanh = sẵn sàng, đỏ = chưa */
+#scRush .rkdot{display:inline-block;width:7px;height:7px;border-radius:50%;vertical-align:middle}
+#scRush .rkdot.ok{background:var(--g);box-shadow:0 0 6px var(--g)}
+#scRush .rkdot.no{background:#ff4d4d;box-shadow:0 0 6px #ff4d4d}
+#scRush .rkic{display:flex;align-items:center;justify-content:center;min-height:20px}
+/* Ô màu: HÌNH VUÔNG viền mảnh như các nút terminal khác (không bo tròn) */
+#scRush .rksq{display:inline-flex;align-items:center;justify-content:center;width:20px;height:18px;box-sizing:border-box;border:1px solid rgba(255,255,255,.35);font:700 11px/1 var(--font);letter-spacing:-.05em}
+#scRush .rkpal{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;box-sizing:border-box;background:#000;border:1px solid var(--gd);padding:4px}
+#scRush .rksw{height:30px;min-width:0;min-height:0;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:0;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font:700 13px/1 var(--font);letter-spacing:-.05em;box-shadow:none;text-shadow:none}
+#scRush .rksw:hover:not(:disabled){border-color:#fff;box-shadow:0 0 0 1px var(--g),var(--halo);filter:brightness(1.08)}
+#scRush .rksw[aria-pressed="true"]{border:2px solid #fff;box-shadow:0 0 0 1px var(--g),var(--halo);font-weight:700}
+#scRush .rksw[aria-pressed="true"]::before{content:"[";margin-right:1px}
+#scRush .rksw[aria-pressed="true"]::after{content:"]";margin-left:1px}
+#scRush .rksw:disabled{opacity:.22;cursor:not-allowed;border-style:dashed}
+#scRush #rkMsg,#scRush #rkInfo{text-align:center}

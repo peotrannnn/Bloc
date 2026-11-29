@@ -41,6 +41,13 @@ body.gdopen footer,body.gdopen header{position:relative;z-index:9}   /* chỉ kh
 .gdnote p{margin:0}
 .gdnote p+p{margin-top:4px}
 .gdnote::before{content:"// mẹo";display:block;font-size:11px;margin-bottom:3px;opacity:.85}
+/* Nhãn trong CSS không đi qua bộ dịch DOM: đổi theo html[lang] (i18n.js đặt thuộc tính này); mặc định English */
+.gdnote::before{content:"// tip"}
+html[lang="vi"] .gdnote::before{content:"// mẹo"}
+html[lang="de"] .gdnote::before{content:"// Tipp"}
+html[lang="ru"] .gdnote::before{content:"// совет"}
+html[lang="ja"] .gdnote::before{content:"// ヒント"}
+html[lang="zh"] .gdnote::before{content:"// 提示"}
 
 /* Đang mở Hướng dẫn: chỉ nút Hướng dẫn còn bấm được ở thanh dưới */
 body.gdopen footer button,body.gdopen #tools button:not(#bGuide){pointer-events:none;opacity:.45}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Bloc - chụp favicon con Blocker</title>
+<style>body{margin:0;padding:18px;background:#2f6a22;color:#fff;font:14px/1.45 system-ui,sans-serif}img{display:block;width:256px;height:256px;background:#8bd}#host{position:fixed;left:-9999px;top:0}</style></head><body>
+<p>Chụp con Blocker THẬT của game, nhìn thẳng từ phía trước (yaw 0, pitch gần 0), nền trong suốt, không có mặt bàn. Chạy <code>python3 tools/make-favicon.py</code> để lưu <code>img/favicon.png</code> + <code>img/favicon-32.png</code>. Cần three.js r128 (mạng, hoặc đặt <code>tools/three.min.js</code>).</p>
+<div id="host"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="document.title='no-three'"></script>
+<script src="../js/config.js"></script>
+<script src="../js/util.js"></script>
+<script src="../js/mapgen.js"></script>
+<script>var goalRow=p=>p===0?0:8;</script>
+<script src="../js/view/pawns.js"></script>
+<script src="../js/view/stage.js"></script>
+<script src="../js/view/terrain.js"></script>
+<script src="../js/view/blocker.js"></script>
+<script>
+(function(){
+  if(typeof THREE==='undefined'){document.body.dataset.done='fail';return;}
+  window.Sfx={play(){},gust(){}};
+  const W=512;
+  Stage.init(document.getElementById('host'));Stage.ren.setPixelRatio(1);Stage.ren.setSize(W,W);
+  Stage.cam.aspect=1;Stage.cam.fov=16;Stage.cam.updateProjectionMatrix();
+  Stage.setTerrain(new Uint8Array(N*N),7);
+  Pawns.build(Stage.scene);Blocker.build(Stage.scene);
+  for(const p of Pawns.list)p.g.visible=false;
+  const tx=cellX(4),tz=cellZ(4),s=Blocker.s;
+  s.g.position.set(tx,TOP,tz);s.g.rotation.y=0;Blocker.settle();s.g.visible=true;   /* mặt ở +z, camera đứng ở +z */
+  const ty=TOP+.5,dist=7;
+  Stage.cam.position.set(tx,ty+.02,tz+dist);Stage.cam.lookAt(tx,ty,tz);Stage.cam.updateMatrixWorld();
+  Stage.ren.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,1,0),-(TOP-.01))];   /* cắt bỏ mặt bàn, chỉ giữ từ chân trở lên */
+  Stage.shadowDirty=true;Stage.render();
+  const url=Stage.ren.domElement.toDataURL('image/png');
+  document.getElementById('host').insertAdjacentHTML('afterend','<img src="'+url+'">');
+  window.__png=url;document.body.dataset.done='1';
+})();
+</script></body></html>

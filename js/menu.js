@@ -2,8 +2,8 @@
 /* [MENU] Menu chính: mỗi màn hình là một "cửa sổ" riêng (tên ở thanh tiêu đề, nút X để quay về menu chính). Danh sách AI lấy từ AIs (ai/registry.js),
    nên thêm AI mới là menu tự cập nhật. Menu chỉ thu thập lựa chọn rồi gọi App.start(cfg). */
 const Menu={
-  screens:['scBoot','scHome','scPve','scEve','scOnline','scQuick','scWait'],
-  titles:{scBoot:'Bloc',scHome:'Bloc - menu',scQuick:'Bloc - Ghép nhanh',scPve:'Bloc - Chơi với máy',scEve:'Bloc - Cá cược',scOnline:'Bloc - Chơi online',scWait:'Bloc - Phòng chờ'},   /* tên cửa sổ theo màn hình */
+  screens:['scBoot','scHome','scPve','scEve','scOnline','scQuick','scWait','scRush'],
+  titles:{scBoot:'Bloc',scHome:'Bloc - menu',scQuick:'Bloc - Ghép nhanh',scPve:'Bloc - Chơi với máy',scEve:'Bloc - Cá cược',scOnline:'Bloc - Chơi online',scWait:'Bloc - Phòng chờ',scRush:'Bloc - Rush'},   /* tên cửa sổ theo màn hình */
   pveId:null,   /* AI đang chọn làm đối thủ ở chế độ đấu với máy */
   /* Bản đồ của chế độ Hỗn Loạn (khóa trùng với server/src/codes.js BIOMES; 'random' = server bốc ngẫu nhiên mỗi ván) */
   biomeNames:{random:'Ngẫu nhiên',balanced:'Cân bằng',forest:'Rừng',mountain:'Núi',snow:'Tuyết',river:'Sông',desert:'Sa mạc'},
@@ -26,7 +26,7 @@ const Menu={
     $('onJoin').onclick=()=>this.joinByCode();
     $('onQuick').onclick=()=>this.showQuick();   /* mở cửa sổ danh sách phòng; muốn ghép bừa thì bấm "Vô bừa" trong đó */
     $('qAuto').onclick=()=>this.quickJoin();
-    $('qMode').onchange=()=>{$('qBiomeRow').hidden=$('qMode').value==='classic';this.refreshRooms();};
+    $('qMode').onchange=()=>{this.syncQuick();this.refreshRooms();};
     $('qBiome').onchange=()=>this.refreshRooms();
     for(const k in this.biomeNames)$('qBiome').add(new Option(k==='random'?'Ngẫu nhiên (server bốc)':this.biomeNames[k],k));
     $('qBiome').add(new Option('Tất cả','all'),0);
@@ -66,6 +66,7 @@ const Menu={
 
   /* Nút X hoặc phím Esc: từ màn hình con quay về màn hình chính */
   back(){
+    if(!$('scRush').hidden){RushUI.exitLobby();return;}
     if(!$('scWait').hidden){this.cancelWait();return;}
     if(!$('scQuick').hidden){this.showOnline();return;}
     if(!$('scBoot').hidden){if(this.booted){$('bName').value=Online.getName();this.show('scHome');}return;}   /* chưa qua màn khởi động thì Esc không bỏ qua được */
@@ -80,7 +81,7 @@ const Menu={
     const inp=$('bName'),go=$('bootGo'),msg=$('bootMsg'),bar=$('bootBar').firstElementChild;
     inp.value=Online.getName()||Online.randomName();
     this.show('scBoot');
-    inp.onkeydown=e=>{if(e.key!=='Enter')return;if(go.disabled){this.pendingGo=true;msg.textContent='Sẽ vào ngay khi tải xong…';}else this.enter();};
+    inp.onkeydown=e=>{if(e.key!=='Enter')return;if(go.disabled){this.pendingGo=true;msg.textContent='Sẽ vô ngay khi tải xong…';}else this.enter();};
     go.onclick=()=>this.enter();
     const prog=(p,t)=>{bar.style.width=p+'%';msg.className='bootmsg';msg.textContent=t;return Loading.paint();};
     const ready=(ok,text)=>{
@@ -97,7 +98,7 @@ const Menu={
         await App.prepare(prog);
         ready(true,'Sẵn sàng');
       }catch(e){
-        ready(false,'Không tải được thư viện 3D. Kiểm tra mạng, vẫn vào menu được (sẽ thử tải lại khi vào ván).');
+        ready(false,'Không tải được thư viện 3D. Kiểm tra mạng, vẫn vô menu được (sẽ thử tải lại khi vô ván).');
       }
     })();
   },
@@ -125,17 +126,19 @@ const Menu={
   qErr(t){const e=$('qErr');e.textContent=t||'';e.hidden=!t;},
   showQuick(){
     this.qErr('');this.from=null;
-    $('qMode').value=$('onMode').value;$('qBiome').value='all';$('qBiomeRow').hidden=$('qMode').value==='classic';
+    $('qMode').value=$('onMode').value;$('qBiome').value='all';this.syncQuick();
     $('qList').textContent='';$('qEmpty').hidden=true;
     this.show('scQuick');
     this.refreshRooms();
     clearInterval(this.rtimer);this.rtimer=setInterval(()=>{if(!document.hidden&&!$('scQuick').hidden)this.refreshRooms();},3000);
   },
+  /* Rush không có "Vô bừa" (phòng nhiều người: chọn phòng trong danh sách hoặc nhập mã) và không có bản đồ */
+  syncQuick(){const m=$('qMode').value;$('qBiomeRow').hidden=m==='classic'||m==='rush';$('qAuto').hidden=m==='rush';},
   stopRooms(){clearInterval(this.rtimer);this.rtimer=0;this.rq++;},
   async refreshRooms(){
     const my=++this.rq;
     try{
-      const mode=$('qMode').value,rs=await Online.rooms({mode,biome:mode==='classic'?'all':$('qBiome').value});
+      const mode=$('qMode').value,rs=await Online.rooms({mode,biome:mode==='chaos'?$('qBiome').value:'all'});
       if(my!==this.rq||$('scQuick').hidden)return;
       this.qErr('');this.paintRooms(rs);
     }catch(e){
@@ -160,11 +163,11 @@ const Menu={
   /* ----- Đấu online (Classic / Hỗn Loạn): tạo phòng hoặc vào bằng mã ----- */
   conn:null,started:false,quick:false,tries:0,mode:'classic',biome:null,
   /* Lựa chọn trên màn hình online: Hỗn Loạn thì có thêm bản đồ; Classic không gửi biome */
-  onlineOpts(){const mode=$('onMode').value==='chaos'?'chaos':'classic';return{mode,biome:mode==='chaos'?$('onBiome').value:undefined};},
-  syncMode(){const chaos=$('onMode').value==='chaos';$('onBiomeRow').hidden=!chaos;$('onSub').textContent='Online · '+(chaos?'Hỗn Loạn':'Classic');},
+  onlineOpts(){const v=$('onMode').value,mode=v==='chaos'||v==='rush'?v:'classic';return{mode,biome:mode==='chaos'?$('onBiome').value:undefined};},
+  syncMode(){const v=$('onMode').value,chaos=v==='chaos';$('onBiomeRow').hidden=!chaos;$('onSub').textContent='Online · '+(chaos?'Hỗn Loạn':v==='rush'?'Rush (4 người)':'Classic');$('onQuick').textContent=v==='rush'?'Danh sách phòng':'Ghép nhanh';},
   /* Dòng mô tả phòng ở màn hình chờ: chế độ do SERVER quyết định (vào bằng mã thì lấy theo phòng, không theo lựa chọn của người vào) */
-  modeText(mode,biome){return mode==='chaos'?'Hỗn Loạn · '+(this.biomeNames[biome]||this.biomeNames.random):'Classic';},
-  showOnline(){this.from=null;const c=Online.lastRoom(),b=$('onResume');b.hidden=!c;if(c)b.textContent='Vào lại '+c;this.show('scOnline');},
+  modeText(mode,biome){if(mode==='rush')return 'Rush (4 người)';return mode==='chaos'?'Hỗn Loạn · '+(this.biomeNames[biome]||this.biomeNames.random):'Classic';},
+  showOnline(){this.from=null;const c=Online.lastRoom(),b=$('onResume');b.hidden=!c;if(c)b.textContent='Vô lại '+c;this.show('scOnline');},
   err(t){const e=$('onErr');e.textContent=t||'';e.hidden=!t;},
   async createRoom(){
     this.err('');
@@ -193,8 +196,8 @@ const Menu={
   },
   joinRoom(code,quick,from){
     this.leaveRoom();this.quick=!!quick;this.from=from||null;
-    const conn=Online.join(code);this.conn=conn;this.started=false;this.mode='classic';this.biome=null;$('waitMode').textContent='';
-    for(const t of['welcome','started','applied','state','rejected','over','opponentStatus','rematchStatus','chat','chatRejected','full','replaced','error','close'])
+    const conn=Online.join(code);this.conn=conn;this.started=false;this.rush=false;this.mode='classic';this.biome=null;$('waitMode').textContent='';
+    for(const t of['welcome','started','applied','state','rejected','over','opponentStatus','rematchStatus','chat','chatRejected','full','replaced','error','close','rlobby','rgame','rrejected'])
       conn.on(t,m=>{if(this.conn===conn)this.onNet(t,m);});   /* tin của kết nối cũ (đã rời) thì bỏ */
     $('waitCode').textContent=code;$('waitMsg').textContent='Đang kết nối…';
     this.show('scWait');
@@ -209,9 +212,13 @@ const Menu={
   },
   /* Tin từ server: trước khi ván bắt đầu thì lo màn hình chờ, sau đó chuyển hết cho App */
   onNet(t,m){
+    if(this.rush){RushUI.net(t,m);return;}                   /* chế độ Rush: toàn bộ tin về js/rush.js */
+    if(t==='welcome'&&!this.started&&m.mode==='rush'){        /* phòng Rush: sang phòng chờ riêng (chọn màu, sẵn sàng) */
+      this.started=true;this.rush=true;RushUI.open(this.conn,m);return;
+    }
     if(t==='welcome'&&!this.started){
       this.mode=m.mode==='chaos'?'chaos':'classic';this.biome=m.biome||null;$('waitMode').textContent=this.modeText(this.mode,this.biome);
-      $('waitMsg').textContent=m.started?'Đang vào…':m.players<2?(this.quick?'Đang tìm…':'Chờ đối thủ · gửi mã cho bạn'):'Đủ người · chia phe…';
+      $('waitMsg').textContent=m.started?'Đang vô…':m.players<2?(this.quick?'Đang tìm…':'Chờ đối thủ · gửi mã cho bạn'):'Đủ người · chia phe…';
       return;
     }
     if((t==='started'||t==='state')&&!this.started){           /* started: ván mới; state: vào lại ván đang chơi (tải lại trang / bấm "Vào lại phòng") */
@@ -223,7 +230,7 @@ const Menu={
     if(!this.started){
       if(t==='full')this.fail('Phòng đã đủ người.');
       else if(t==='error'&&m.reason==='noroom'&&this.quick&&this.tries<2){this.tries++;this.leaveRoom();this.quickJoin(true);}   /* phòng trong danh sách vừa hết hạn: xin phòng khác */
-      else if(t==='error')this.fail(m.reason==='noroom'?'Mã phòng không tồn tại hoặc đã hết hạn.':m.reason==='version'?'Game vừa được cập nhật. Hãy tải lại trang (Ctrl+F5) rồi thử lại.':'Lỗi kết nối. Thử lại nhé.');
+      else if(t==='error')this.fail(m.reason==='noroom'?'Mã phòng không tồn tại hoặc đã hết hạn.':m.reason==='version'?'Game vừa được cập nhật. Hãy tải lại trang (Ctrl+F5) rồi thử lại.':'Lỗi kết nối. Thử lại nha.');
       else if(t==='replaced')this.fail('Phòng này vừa được mở ở tab khác.');
       else if(t==='close')this.fail('Mất kết nối với server. Kiểm tra mạng rồi thử lại.');
       return;

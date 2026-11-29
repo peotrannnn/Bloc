@@ -137,6 +137,7 @@ const Online=(()=>{
       sync:()=>send({t:'sync'}),                               /* xin server gửi lại trạng thái đầy đủ (state) */
       chat:text=>send({t:'chat',text}),                         /* chat trong ván: server làm sạch + chống spam, phát lại chat{by,name,text,id} cho cả hai */
       ping:()=>send({t:'ping'}),
+      send:o=>send(o),                                         /* tin tùy ý (chế độ Rush: color/ready/start/move/wall/resign/again) */
       close(){done=true;clearTimeout(timer);if(ws)ws.close();}
     };
   }

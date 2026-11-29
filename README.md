@@ -110,3 +110,7 @@ Repo phải công khai (gói Free). Settings → Pages → Build and deployment 
 ## Lộ trình online (tóm tắt)
 
 Server là trọng tài (Cloudflare Workers + Durable Objects, mỗi phòng một Durable Object), client chỉ gửi hành động; luật dùng chung `js/core.js`. Giai đoạn 1 (tách lõi game) và Giai đoạn 2 (server một phòng, trong `server/`) đã có code; Giai đoạn 2 còn chờ deploy và thử với server thật.
+
+## Chế độ Rush (2-3-4 người, online)
+
+Chạy đua tới ô trung tâm 9×9; 2 người ở hai cạnh đối diện, 3 người trống một cạnh, 4 người đủ bốn cạnh. Chọn *Online → Chế độ → Rush 2-3-4 người*, tạo/vào phòng, chọn màu quân, sẵn sàng; chủ phòng bấm "Vào chơi" khi có từ 2 người. Chi tiết luật và cấu trúc: `CLAUDE.md`. Test: `node tools/rush-test.js`, `cd server && node test/rush-room.mjs`.

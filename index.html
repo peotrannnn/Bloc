@@ -1,15 +1,21 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bloc</title>
+<link rel="icon" href="img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="256x256" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/favicon.png">
 <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/online.css">
 <link rel="stylesheet" href="css/settings.css">
+<script src="js/skins.js"></script>
 <link rel="stylesheet" href="css/guide.css">
 <link rel="stylesheet" href="css/chat.css">
+<link rel="stylesheet" href="css/rush.css">
 </head>
 <body>
 <header>
@@ -117,10 +123,12 @@
   <section class="scr" id="scOnline" hidden>
     <div class="sub" id="onSub">Online · Classic</div>
     <label class="row" data-tn="Chế độ chơi" data-tip="Classic: luật Quoridor gốc.
-Hỗn Loạn: có địa hình, rương và vật phẩm (bựa lắm chơi đi).">Chế độ
+Hỗn Loạn: có địa hình, rương và vật phẩm (bựa lắm chơi đi).
+Rush: Chế độ chơi lên tới 4 người.">Chế độ
       <select id="onMode">
         <option value="classic">Classic</option>
         <option value="chaos">Hỗn Loạn</option>
+        <option value="rush">Rush (4 người)</option>
       </select>
     </label>
     <label class="row" id="onBiomeRow" hidden>Bản đồ
@@ -132,12 +140,12 @@ Hỗn Loạn: có địa hình, rương và vật phẩm (bựa lắm chơi đi)
         <option value="public">Công khai</option>
       </select>
     </label>
-    <button class="big" id="onResume" hidden data-tn="Vô lại" data-tip="Quay lại ván đang dang dở của bạn.">Vào lại</button>
+    <button class="big" id="onResume" hidden data-tn="Vô lại" data-tip="Quay lại ván đang dang dở của bạn.">Vô lại</button>
     <button class="big p" id="onCreate" data-tn="Tạo phòng" data-tip="Tạo phòng mới và nhận mã để gửi cho bạn bè.">Tạo phòng</button>
-    <button class="big" id="onQuick" data-tn="Ghép nhanh" data-tip="Xem các phòng công khai đang chờ rồi chọn phòng muốn vào.">Ghép nhanh</button>
+    <button class="big" id="onQuick" data-tn="Ghép nhanh" data-tip="Coi các phòng công khai đang chờ rồi chọn phòng muốn vô.">Ghép nhanh</button>
     <div class="sub">hoặc nhập mã</div>
     <input id="onCode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Mã phòng" aria-label="Mã phòng">
-    <button class="big" id="onJoin" data-tn="Vào phòng" data-tip="Vô phòng bằng mã.">Vào</button>
+    <button class="big" id="onJoin" data-tn="Vô phòng" data-tip="Vô phòng bằng mã.">Vô</button>
     <div id="onErr" class="err" role="alert" hidden></div>
   </section>
 
@@ -145,7 +153,7 @@ Hỗn Loạn: có địa hình, rương và vật phẩm (bựa lắm chơi đi)
   <section class="scr" id="scQuick" hidden>
     <div class="sub">Phòng đang chờ</div>
     <label class="row">Chế độ
-      <select id="qMode"><option value="all">Tất cả</option><option value="classic">Classic</option><option value="chaos">Hỗn Loạn</option></select>
+      <select id="qMode"><option value="all">Tất cả</option><option value="classic">Classic</option><option value="chaos">Hỗn Loạn</option><option value="rush">Rush (4 người)</option></select>
     </label>
     <label class="row" id="qBiomeRow">Bản đồ
       <select id="qBiome"></select>
@@ -165,6 +173,20 @@ Hỗn Loạn: có địa hình, rương và vật phẩm (bựa lắm chơi đi)
     <div id="waitMsg" class="sub"></div>
   </section>
 
+  <!-- Phòng chờ chế độ RUSH (js/rush.js): chọn màu quân, sẵn sàng; chủ phòng bấm "Vào chơi" khi có từ 2 người và mọi người đã sẵn sàng -->
+  <section class="scr" id="scRush" hidden>
+    <div class="sub">Phòng Rush · mã</div>
+    <div id="rkCode" class="code"></div>
+    <button id="rkCopy" data-tip="Chép mã phòng cho bạn bè.">Chép mã</button>
+    <div class="rkseats" id="rkSeats"></div>
+    <div class="sub">Chọn màu quân</div>
+    <div class="rkpal" id="rkPal" role="group" aria-label="Màu quân"></div>
+    <div id="rkInfo" class="sub"></div>
+    <div id="rkMsg" class="sub" role="status" aria-live="polite"></div>
+    <button class="big" id="rkReady" hidden>Sẵn sàng</button>
+    <button class="big p" id="rkStart" hidden disabled>Vô chơi</button>
+  </section>
+
   <div id="ld" hidden><div id="bar"><b></b></div><div id="msg"></div></div>
   </div>
  </div>
@@ -181,6 +203,8 @@ Hỗn Loạn: có địa hình, rương và vật phẩm (bựa lắm chơi đi)
 </div>
 
 <!-- Thứ tự nạp quan trọng: module sau dùng biến của module trước -->
+<script src="js/i18n-data.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/config.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/util.js"></script>
@@ -228,6 +252,9 @@ Hỗn Loạn: có địa hình, rương và vật phẩm (bựa lắm chơi đi)
 <script src="js/guide.js"></script>
 <script src="js/chat.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/rush-core.js"></script>
+<script src="js/view/rush3d.js"></script>
+<script src="js/rush.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/input.js"></script>
 <script src="js/app.js"></script>

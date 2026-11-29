@@ -12,8 +12,9 @@ const Chat=(function(){
   const MAX_LOG=80,MAX_LEN=120,MIN_GAP=800,FEED_MS=7000,FEED_MAX=3;
   let log=[],unread=0,isOpen=false,muted=false,lockUntil=0,lockWhy='',lastSend=0,tick=0,built=false;
   const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
-  const on=()=>typeof S!=='undefined'&&!!S.net;                                  /* chỉ có chat khi đang ở ván online */
-  const live=()=>on()&&!S.net.lost&&!S.net.offline;
+  let ext=null;                                                                  /* Rush gắn chat vào đây (attach): {me:()=>slot, send:text=>…, live:()=>bool} */
+  const on=()=>!!ext||(typeof S!=='undefined'&&!!S.net);                          /* chỉ có chat khi đang ở ván online */
+  const live=()=>ext?!!ext.live():on()&&!S.net.lost&&!S.net.offline;
   const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
 
   /* ----- Vẽ ----- */
@@ -21,7 +22,7 @@ const Chat=(function(){
     const d=el('div','chm '+(m.sys?'sys':m.mine?'mine':'opp'));
     if(m.sys){d.textContent=m.text;return d;}
     d.appendChild(el('span','cht',m.at));
-    d.appendChild(el('span','chn',(m.sym?m.sym+' ':'')+(m.name||(m.mine?'Bạn':'Đối thủ'))));
+    const n=el('span','chn','');if(m.dot)n.appendChild(m.dot());n.appendChild(document.createTextNode((m.dot?' ':'')+(m.name||(m.mine?T('Bạn'):T('Đối thủ')))));d.appendChild(n);
     d.appendChild(document.createTextNode(m.text));                              /* textContent: chữ thuần */
     return d;
   }
@@ -36,7 +37,7 @@ const Chat=(function(){
   }
   function feed(m){                                                              /* thông báo nổi khi ô đóng */
     const f=$('chFeed'),d=el('div','chf');
-    d.appendChild(el('b','',(m.sym?m.sym+' ':'')+(m.name||'Đối thủ')+':'));d.appendChild(document.createTextNode(m.text));
+    const b=el('b','','');if(m.dot)b.appendChild(m.dot());b.appendChild(document.createTextNode((m.dot?' ':'')+(m.name||T('Đối thủ'))+':'));d.appendChild(b);d.appendChild(document.createTextNode(m.text));
     f.appendChild(d);while(f.children.length>FEED_MAX)f.firstChild.remove();
     setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),600);},FEED_MS);
   }
@@ -49,7 +50,7 @@ const Chat=(function(){
     const inp=$('chIn'),go=$('chGo'),left=Math.max(0,Math.ceil((lockUntil-Date.now())/1000));
     const off=!live();
     inp.disabled=off;go.disabled=off||left>0;
-    inp.placeholder=off?'Mất kết nối…':'Nhắn cho '+(UI.oppName?UI.oppName():'đối thủ')+', Enter để gửi';
+    inp.placeholder=off?'Mất kết nối…':ext?'Nhắn cho cả phòng, Enter để gửi':'Nhắn cho '+(UI.oppName?UI.oppName():'đối thủ')+', Enter để gửi';
     if(left>0)note((lockWhy==='muted'?'[[volume-x]] Bạn bị cấm chat '+left+'s vì gửi quá nhiều':'[[hourglass]] Gửi chậm lại chút ('+left+'s)'),lockWhy==='muted');
     else if(note.on)note('');
     note.on=left>0;
@@ -70,9 +71,9 @@ const Chat=(function(){
       return;
     }
     if(t!=='chat'||typeof m.text!=='string')return;
-    const mine=m.by===S.me;
+    const mine=ext?m.by===ext.me():m.by===S.me;
     if(!mine&&muted)return;                                                      /* đã tắt tiếng đối thủ */
-    const msg={mine,name:String(m.name||'').slice(0,16),sym:(CFG.PLAYERS[m.by]||{}).sym||'',text:m.text.slice(0,MAX_LEN),at:hhmm()};
+    const msg={mine,name:String(m.name||'').slice(0,16),dot:ext||!CFG.PLAYERS[m.by]?null:()=>{const i=document.createElement('span');i.className='pdot';i.textContent='●';i.style.color='#'+CFG.PLAYERS[m.by].body.toString(16).padStart(6,'0');return i;},text:m.text.slice(0,MAX_LEN),at:hhmm()};
     push(msg);
     if(mine)return;
     if(isOpen)Sfx.play('ui:tickTarget',{v:.7});
@@ -87,7 +88,7 @@ const Chat=(function(){
     if(now<lockUntil){paintInput();return;}
     if(now-lastSend<MIN_GAP){lock(MIN_GAP-(now-lastSend)+50,'rate');return;}    /* chặn từ máy mình trước, đỡ tốn một lượt gửi lên server */
     lastSend=now;
-    S.net.conn.chat(txt.slice(0,MAX_LEN));
+    if(ext)ext.send(txt.slice(0,MAX_LEN));else S.net.conn.chat(txt.slice(0,MAX_LEN));
     inp.value='';
   }
 
@@ -140,5 +141,8 @@ const Chat=(function(){
   }
   init();
 
-  return{open,close,toggle,sync,recv,reset,get isOpen(){return isOpen;},get typing(){return isOpen&&document.activeElement===$('chIn');}};
+  /* Rush: gắn / gỡ chat ngoài chế độ Classic (không có S.net). sys(t) = thêm một dòng hệ thống (nhật ký nước đi) vào lịch sử chat. */
+  const attach=o=>{ext=o;sync();};
+  const detach=()=>{ext=null;reset();sync();};
+  return{open,close,toggle,sync,recv,reset,attach,detach,sys,get isOpen(){return isOpen;},get typing(){return isOpen&&document.activeElement===$('chIn');}};
 })();

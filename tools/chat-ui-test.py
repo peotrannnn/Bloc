@@ -1,6 +1,6 @@
-import sys,threading,http.server,socketserver,functools,json
+import os,sys,threading,http.server,socketserver,functools,json
 from playwright.sync_api import sync_playwright
-ROOT='/home/claude/work'
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 H=functools.partial(http.server.SimpleHTTPRequestHandler,directory=ROOT)
 class Q(H.func):
     def log_message(self,*a):pass
@@ -12,8 +12,9 @@ def ck(ok,m):
     print('  ✓' if ok else '  ✗',m)
     if not ok: bad+=1
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1100,'height':700})
+    pg.add_init_script("localStorage.setItem('bloc.lang','vi')")   # test so khớp chữ Việt; mặc định game là English
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith('http://127.0.0.1') else r.abort())
     pg.goto(f'http://127.0.0.1:{port}/index.html');pg.wait_for_timeout(800)
@@ -45,7 +46,7 @@ with sync_playwright() as p:
     ck(pg.evaluate("$('chGo').disabled&&!$('chNote').hidden&&$('chNote').textContent.includes('chậm')"),'server báo rate → khóa nút Gửi + đếm ngược')
     pg.evaluate("App.netIn('chatRejected',{reason:'muted',wait:30000})");pg.wait_for_timeout(100)
     ck(pg.evaluate("$('chNote').classList.contains('bad')&&$('chNote').textContent.includes('cấm')"),'server báo muted → thông báo bị cấm')
-    pg.screenshot(path='/home/claude/tests/chat-muted.png')
+    pg.screenshot(path=os.path.join('/tmp','chat-muted.png'))
     pg.keyboard.press('Escape');pg.wait_for_timeout(100)
     ck(pg.evaluate("!Chat.isOpen&&$('ch').hidden"),'Esc đóng ô chat (không thoát ván)')
     ck(pg.evaluate("$('cf').hidden"),'Esc lần này không hiện hỏi thoát game')

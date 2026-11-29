@@ -67,6 +67,8 @@ const UI={
 
   /* Tên hiển thị của bên p: "Trắng" */
   label(p){return CFG.PLAYERS[p].name;},
+  /* Chấm màu thiệt của bên p (màu thân quân: trắng ngà / đen), cùng kiểu chấm của Rush; viền mảnh để chấm đen không chìm vô nền tối */
+  dot(p){const c=CFG.PLAYERS[p].body;return '<span class="pdot" style="color:#'+c.toString(16).padStart(6,'0')+'">●</span>';},
   /* Tên người chơi (online): của mình lấy từ Online, của đối thủ do server gửi (S.net.oppName); chưa có thì hiện "Đối thủ" */
   esc:t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
   oppName(){return(S.net&&S.net.oppName)||'Đối thủ';},
@@ -76,6 +78,7 @@ const UI={
      statusParts() trả mảng phần tử: chuỗi (chữ thường) hoặc [mức, chữ] (thẻ màu). Thêm thông báo mới chỉ cần push vào mảng. */
   tg:(lv,t)=>[lv,t],
   statusParts(){
+    if(typeof R3D!=='undefined'&&R3D.active)return R3D.statusParts(this.tg);   /* Rush: cùng dòng trạng thái + thẻ màu, nội dung do R3D dựng (nhiều người, không có S) */
     const tg=this.tg,nm=this.label(S.turn),P=[];
     if(S.event)return[tg('warn',S.event.k==='leave'?'[[barrier]] Người chặn đường rời đi':'[[barrier]] Người chặn đường xuất hiện!'),tg('dim','tạm dừng')];   /* sự kiện đặc biệt: cả hai bên dừng */
     if(S.net){   /* đấu online */
@@ -126,7 +129,20 @@ const UI={
     const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const P=this.statusParts(),html=P.map(x=>typeof x==='string'?Icons.text(x):'<span class="tg '+x[0]+'">'+Icons.text(x[1])+'</span>').join(' <i>·</i> ');
     if(html===this._sh)return;this._sh=html;
-    this.el.status.innerHTML=html;this.el.status.dataset.tip=P.map(x=>Icons.plain(typeof x==='string'?x:x[1])).join(' · ');
+    this.el.status.innerHTML=html;this.el.status.dataset.tip=P.map(x=>T(Icons.plain(typeof x==='string'?x:x[1]))).join(' · ');
+  },
+
+  /* Nút P ở thanh dưới + nhãn "Đối thủ sẵn sàng" (online): DÙNG CHUNG Classic và Rush (R3D.hud) để hai chế độ trông và nháy y hệt nhau.
+     o = {rs: đang chơi được đầu hàng, over: ván xong, lost: mất phòng, me: mình đã xin đấu lại, opp: bên kia đã xin}. Đang chơi: nút đỏ "Đầu hàng" (class dn);
+     đang chờ nối lại mạng: khóa; ván xong mà mình chưa bấm: nút "Đấu lại" sáng + nhấp nháy nhẹ (rm), bên kia đã bấm thì nháy mạnh hơn (rm2) kèm nhãn. */
+  paintReset(o){
+    const e=this.el,{rs,over,lost,me,opp}=o;
+    e.bReset.classList.toggle('dn',!!rs);
+    e.bReset.hidden=!!lost;
+    e.bReset.disabled=rs?false:over?!!me:true;
+    e.bReset.textContent=rs?'Đầu hàng (P)':over?(me?'Chờ đối thủ…':opp?'Đồng ý đấu lại':'Đấu lại (P)'):'Đầu hàng (P)';
+    const want=!!over&&!lost&&!me,oo=!!over&&!lost&&!!opp;
+    e.bReset.classList.toggle('rm',want);e.bReset.classList.toggle('rm2',want&&oo);e.rmOpp.hidden=!oo;
   },
 
   /* Vẽ lại chữ và nút theo trạng thái S */
@@ -134,7 +150,7 @@ const UI={
     const e=this.el,P=CFG.PLAYERS,auto=allAI(),mine=humanTurn();
     if(this.cfOpen&&this.cfCheck&&!this.cfCheck())this.closeAsk();
     this.renderStatus();
-    e.info.innerHTML=P.map((p,i)=>'<b>'+p.sym+' '+this.label(i)+'</b>: '+
+    e.info.innerHTML=P.map((p,i)=>'<b>'+this.dot(i)+' '+this.label(i)+'</b>: '+
       (S.net?this.esc(i===S.me?this.myName():this.oppName()):isAI(i)?AIs.get(S.ai[i]).name:'Bạn')+' · '+S.left[i]+' tường'+this.bagHtml(i)).join('  |  ');
     e.bMove.hidden=e.bWall.hidden=e.bRot.hidden=auto;
     e.bPause.hidden=!auto;e.bPause.textContent=(S.paused?'Tiếp':'Dừng')+' (Space)';e.bPause.disabled=S.over;e.bPause.dataset.tn=S.paused?'Tiếp tục':'Tạm dừng';
@@ -149,12 +165,7 @@ const UI={
     const rs=App.canResign();e.bReset.classList.toggle('dn',rs);
     if(S.net){
       const rm=S.net.rematch;
-      e.bReset.hidden=!!S.net.lost;
-      e.bReset.disabled=rs?false:S.over?rm.me:true;   /* đang chờ nối lại mạng: khóa */
-      e.bReset.textContent=rs?'Đầu hàng (P)':S.over?(rm.me?'Chờ đối thủ…':rm.opp?'Đồng ý đấu lại':'Đấu lại (P)'):'Đầu hàng (P)';
-      /* Ván xong mà mình chưa bấm: nút Đấu lại sáng + nhấp nháy nhẹ (class rm). Đối thủ đã bấm: hiện thêm nhãn "Đối thủ sẵn sàng" cạnh nút và nháy mạnh hơn (rm2) */
-      const want=!!S.over&&!S.net.lost&&!rm.me,opp=!!S.over&&!S.net.lost&&!!rm.opp;
-      e.bReset.classList.toggle('rm',want);e.bReset.classList.toggle('rm2',want&&opp);e.rmOpp.hidden=!opp;
+      this.paintReset({rs,over:S.over,lost:S.net.lost,me:rm.me,opp:rm.opp});
     }else{e.bReset.classList.remove('rm','rm2');e.rmOpp.hidden=true;e.bReset.hidden=false;e.bReset.disabled=false;e.bReset.textContent=rs?'Đầu hàng (P)':'Mới (P)';}
     {  /* mô tả (tooltip) của nút P đổi theo nhãn: Đầu hàng / Đấu lại / Chờ đối thủ / Ván mới */
       const rm=S.net&&S.net.rematch,d=rs?['Đầu hàng',S.net?'Bạn thua ván này nhưng vẫn ở lại phòng để đấu lại.':'Bạn thua ván này.']
@@ -167,3 +178,6 @@ const UI={
   }
 };
 
+
+/* Đổi ngôn ngữ: dòng trạng thái được nhớ theo chữ gốc (_sh) nên phải buộc vẽ lại để tooltip (ghép bằng T) đổi theo */
+I18n.onChange(()=>{UI._sh=null;try{UI.renderStatus();}catch(e){}});

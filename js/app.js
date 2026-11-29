@@ -120,6 +120,7 @@ const App={
 
   /* Nút P: đang chơi → hỏi đầu hàng. Ván xong: "Ván mới" (offline) / "Đấu lại" (online, gửi một phiếu; đủ phiếu hai bên thì server bắt đầu ván mới) */
   resetOrRematch(){
+    if(typeof R3D!=='undefined'&&R3D.active){R3D.resign();return;}
     if(!this.ready||this.busy)return;
     if(this.canResign()){this.askResign();return;}
     if(!S.net){if(S.over||allAI())this.newGame(true);return;}
@@ -441,6 +442,7 @@ const App={
   },
 
   setMode(m){
+    if(typeof R3D!=='undefined'&&R3D.active){R3D.setMode(m);return;}
     if(!humanTurn())return;if(m==='wall'&&S.left[S.turn]===0)return;
     if(m==='move'&&S.stuck&&S.stuck[S.turn])return;   /* đứng yên: không được đi */
     if(m==='wall'&&S.bonus&&S.bonus[S.turn]===2)return;   /* lượt thêm của giày: chỉ được đi quân */
@@ -449,7 +451,7 @@ const App={
     if(m==='wall')S.hov=Input.slotAtPointer()||S.hov||{r:(WN-1)>>1,c:(WN-1)>>1};
     this.refresh();
   },
-  rotateWall(){if(S.mode==='wall'&&humanTurn()){Sfx.play('ui:rot');S.orient=S.orient==='h'?'v':'h';this.refresh();}},
+  rotateWall(){if(typeof R3D!=='undefined'&&R3D.active){R3D.rotate();return;}if(S.mode==='wall'&&humanTurn()){Sfx.play('ui:rot');S.orient=S.orient==='h'?'v':'h';this.refresh();}},
 
   /* ----- Máy đi ----- */
   /* aiTok tăng mỗi lần schedule()/rời ván: kết quả AI trả về muộn (ván mới, tạm dừng, về menu) thì bị bỏ */
@@ -538,7 +540,7 @@ const App={
   async start(cfg){
     if(cfg.net){this.netReady=false;this.netQ=[];}
     this.busy=true;UI.lockMenu(true);
-    Loading.show(cfg.net?'Vào phòng':'Vào ván',this.ready?'Chuẩn bị ván…':'Đang tải three.js…',4);await Loading.paint();
+    Loading.show(cfg.net?'Vô phòng':'Vô ván',this.ready?'Chuẩn bị ván…':'Đang tải three.js…',4);await Loading.paint();
     try{
       await this.prepare((p,t)=>Loading.step(p,t));   /* thường đã làm xong ở màn khởi động; chưa xong (hoặc lần trước lỗi) thì làm nốt ở đây */
     }catch(e){
@@ -559,7 +561,7 @@ const App={
     }finally{this.busy=false;Loading.hide(450);}
   },
 
-  cycleView(){Camera.cycle(viewOrder());UI.render();},
+  cycleView(){if(typeof R3D!=='undefined'&&R3D.active){R3D.cycleView();return;}Camera.cycle(viewOrder());UI.render();},
 
   /* ----- Bật/tắt đánh giá (phím T) ----- */
   analysisPref(){try{const v=localStorage.getItem('bloc.analysis');return v===null?null:v==='1';}catch(e){return null;}},
@@ -570,9 +572,10 @@ const App={
     if(on){Review.skip();Review.snap();}else Badges.clear();   /* bật lại giữa ván: chấm tiếp từ nước kế tiếp; tắt: xóa nhãn đang hiện */
     this.refresh();
   },
-  toggleAnalysis(){this.setAnalysis(!S.analysis);},
+  toggleAnalysis(){if(typeof R3D!=='undefined'&&R3D.active)return;this.setAnalysis(!S.analysis);},
   /* Thoát về menu. Đang chơi dở (online hoặc người vs máy) thì hỏi bằng cửa sổ xác nhận; online mà thoát lúc chưa xong = bị xử thua và rời phòng. */
   toMenu(force){
+    if(typeof R3D!=='undefined'&&R3D.active){R3D.exitAsk();return;}
     const live=!S.over&&!allAI()&&this.ready&&(!S.net||!S.net.lost);
     if(live&&!force){
       UI.ask({title:'Thoát game',msg:S.net?'Rời phòng sẽ bị xử thua.':'Ván hiện tại sẽ mất.',yes:'Thoát',danger:true,check:()=>!S.over},()=>this.toMenu(true));
@@ -596,6 +599,7 @@ const App={
     if(typeof Settings!=='undefined'&&Settings.isOpen())return;   /* đang mở Cài đặt: không mở / điều khiển Hướng dẫn phía sau */
     if(Chat.typing)return;   /* đang gõ chat: phím thuộc về ô nhập (Chat tự xử lý Enter/Esc), game không nhận gì */
     if(Guide.isOpen){Guide.onKey(ev);return;}   /* đang đọc Hướng dẫn: I / Esc đóng, ↑↓ ← → đổi mục, game không nhận phím nào */
+    if(typeof R3D!=='undefined'&&R3D.active){R3D.key(k,ev);return;}   /* Rush: Q W R E C I Esc */
     if(k==='KeyI'){Guide.open();ev.preventDefault();return;}
     if(k==='KeyC'){if(S.net)Chat.toggle();ev.preventDefault();return;}   /* chat (chỉ online) */
     if(k==='Escape'&&Chat.isOpen){Chat.close();ev.preventDefault();return;}   /* Esc đóng ô chat trước, lần sau mới là thoát ván */
@@ -728,6 +732,7 @@ const App={
     let last=0,sdt=.016;
     return function loop(now){
       requestAnimationFrame(loop);
+      if(typeof R3D!=='undefined'&&R3D.active)return;   /* chế độ Rush có vòng lặp riêng (js/rush3d.js) */
       const raw=Math.min(.05,(now-last)/1000||.016);last=now;
       sdt+=(raw-sdt)*.35;   /* làm mượt bước thời gian: mốc thời gian của trình duyệt dao động (16↔33 ms…) làm quân tiến không đều → nhìn như giật; trung bình mượt vẫn giữ đúng tổng thời gian */
       const dt=sdt;
