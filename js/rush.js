@@ -110,6 +110,7 @@ const RushUI=(()=>{
       lobby=m;
       if(!inGame){if(!entering)paintLobby();}
       else if(game){
+        R3D.presence(m);                                   /* ai rớt mạng / nối lại: thẻ trên dòng trạng thái */
         if(!m.started&&game.st.over)leaveToLobby();       /* ai đó bấm "Chơi lại": cả phòng về phòng chờ */
       }
       return;

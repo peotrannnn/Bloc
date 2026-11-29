@@ -40,7 +40,7 @@ body.gdopen footer,body.gdopen header{position:relative;z-index:9}   /* chỉ kh
 .gdnote{margin:14px 0 0;padding:8px 12px;border:1px dashed var(--gd);color:var(--mut);line-height:1.55;max-width:600px}
 .gdnote p{margin:0}
 .gdnote p+p{margin-top:4px}
-.gdnote::before{content:"// mẹo";display:block;font-size:11px;margin-bottom:3px;opacity:.85}
+.gdnote::before{display:block;font-size:11px;margin-bottom:3px;opacity:.85}
 /* Nhãn trong CSS không đi qua bộ dịch DOM: đổi theo html[lang] (i18n.js đặt thuộc tính này); mặc định English */
 .gdnote::before{content:"// tip"}
 html[lang="vi"] .gdnote::before{content:"// mẹo"}

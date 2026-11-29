@@ -19,6 +19,7 @@ const R3D=(()=>{
   let active=false,api=null,G=null,mode='move',orient=0,ghost=null,hc=-1,waiting=false,pend=null,pendTimer=0,lastTick=0,sig='';
   let pawns=[],decor=null,bars=[],saved=null,shownWalls=0,first=true,flash='',flashT=0,clock=0,endAt=0,logKey='',celebrated=false,rafOn=false;
   let bodyG=null,t0=0,btnText=null;
+  let offline=new Set(),notice='',noticeT=0;   /* offline: ghế đang rớt mạng (giữ ghế ≤45s) · notice: thông báo loại người, hiện thẻ đỏ vài giây như Classic */
 
   const q=id=>document.getElementById(id);
   const colorOfSeat=s=>{const g=G;if(!g)return 0;const i=g.seatOf.indexOf(s);return i>=0?g.colors[i]:0;};
@@ -236,6 +237,13 @@ const R3D=(()=>{
     }
     for(const seat of st.out){const s=pawns[seat];if(s&&!s.gone&&s.van<0){s.q.length=0;s.van=0;Sfx.play('lose',{x:s.g.position.x,z:s.g.position.z,v:.7});}}
     if(Camera.fol>=0&&st.out.includes(Camera.fol)&&!st.over)Camera.resetView();   /* quân đang bám bị loại: về toàn cảnh */
+    /* Có người vừa bị loại (rớt quá hạn / hết giờ / đầu hàng): báo một lần; lần dựng đầu (vào lại ván) thì không báo lại */
+    const lk=game.last&&game.last.out?game.last.by+':'+game.last.out+':'+st.out.length:'';
+    if(lk&&lk!==logKey&&!first&&!st.over){
+      announce((game.last.by===G.you?'bạn':nameOfSeat(game.last.by))+' '+(WHY[game.last.out]||'bị loại'));
+    }
+    if(lk)logKey=lk;
+    if(st.over)offline=new Set();else for(const x of[...offline])if(!st.order.includes(x))offline.delete(x);
     first=false;
     endAt=Date.now()+(game.turnLeft||0);
     /* Thắng: pháo bông + camera khóa theo quân thắng NGAY khi có kết quả (như Classic), quân tự ăn mừng khi đã đáp xuống ô đích */
@@ -433,25 +441,48 @@ const R3D=(()=>{
 
   /* ================= Giao diện: dùng lại thanh trên/dưới của Classic ================= */
   function say(t){flash=t;clearTimeout(flashT);flashT=setTimeout(()=>{flash='';hud();},2600);hud();}
+  /* Ai đó bị loại / rớt mạng / nối lại: thẻ đỏ 6 giây trên dòng trạng thái (như "X rớt mạng" của Classic) + một dòng "// ..." trong lịch sử chat (phím C) */
+  const WHY={timeout:'rớt mạng',resign:'đầu hàng',turn:'hết giờ'};
+  function announce(t,log){notice=t;clearTimeout(noticeT);noticeT=setTimeout(()=>{notice='';hud();},6000);if(log!==false&&typeof Chat!=='undefined')Chat.sys(typeof T==='function'?T(t):t);hud();}
+  /* Phòng chờ báo ai đang online: ghế nào rớt mạng thì hiện thẻ "X rớt mạng" (cả lúc tới lượt mình lẫn lượt người khác), nối lại thì xóa + báo */
+  function presence(lobby){
+    if(!active||!G||!lobby||!lobby.seats)return;
+    const now=new Set();
+    lobby.seats.forEach((sl,slot)=>{const seat=G.seatOf[slot];if(sl&&seat>=0&&G.st.order.includes(seat)&&sl.online===false&&slot!==G.slot)now.add(seat);});
+    if(!G.st.over){
+      for(const seat of now)if(!offline.has(seat))announce(nameOfSeat(seat)+' rớt mạng');
+      for(const seat of offline)if(!now.has(seat)&&G.st.order.includes(seat))announce(nameOfSeat(seat)+' đã nối lại');
+    }
+    offline=G.st.over?new Set():now;hud();
+  }
   /* Server từ chối nước vừa gửi (không có rgame đi kèm): mở lại lượt để bấm tiếp */
   function rejected(t){waiting=false;pend=null;applyHints();say(t);}
   /* Dòng trạng thái: cùng khung thẻ màu với Classic (UI.statusParts gọi vào đây khi Rush đang chạy). tg(mức,chữ): good xanh · info lam · warn vàng · bad đỏ · blink đỏ nháy · dim mờ */
   function statusParts(tg){
     const st=G.st,P=[];
+    /* thẻ đỏ "X rớt mạng" cho từng người đang mất kết nối (chưa bị loại) — như dòng "Đối thủ rớt mạng" của Classic */
+    const off=[...offline].filter(x=>st.order.includes(x)).map(x=>tg('bad',nameOfSeat(x)+' rớt mạng'));
     if(st.over){
       if(st.winner<0)return['Ván kết thúc'];
-      const win=st.winner===G.you,reached=G.reason==='win';
-      return[win?tg('good','Thắng!'):tg('bad','Thua'),win?(reached?'chạm trung tâm':'những người khác đã bị loại'):nameOfSeat(st.winner)+(reached?' chạm trung tâm':' thắng')];
+      const win=st.winner===G.you,reached=G.reason==='win',lo=G.last&&G.last.out&&WHY[G.last.out]?G.last:null;
+      /* Lý do ván kết thúc: chạm trung tâm, hoặc người cuối cùng bị loại vì rớt mạng / đầu hàng / hết giờ (cùng chữ với Classic) */
+      let why;
+      if(reached)why=win?'chạm trung tâm':nameOfSeat(st.winner)+' chạm trung tâm';
+      else if(lo)why=lo.by===G.you?'bạn '+WHY[lo.out]:nameOfSeat(lo.by)+' '+WHY[lo.out];
+      else why=win?'những người khác đã bị loại':nameOfSeat(st.winner)+' thắng';
+      return[win?tg('good','Thắng!'):tg('bad','Thua'),why];
     }
     if(!api.live())return[tg('blink','Mất kết nối'),'đang nối lại…'];
     const tl=Math.max(0,Math.ceil((endAt-Date.now())/1000));
     const clock=tl?tg(tl<=5?'blink':tl<=10?'warn':'dim','[[timer]] '+tl+'s'):null;   /* đồng hồ lượt: ≤10s vàng, ≤5s đỏ nhấp nháy */
     if(tl&&tl<=10&&st.turn===G.you&&alive()&&lastTick!==tl){lastTick=tl;Sfx.play('ui:tick',{v:tl<=5?1.4:.8});}   /* tick êm, dày dần */
-    if(!alive()){P.push(tg('bad','Bạn bị loại'),'lượt của '+nameOfSeat(st.turn));if(clock)P.push(clock);return P;}
-    if(st.turn!==G.you){P.push('Lượt của '+nameOfSeat(st.turn));if(clock)P.push(clock);if(flash)P.push(tg('bad',flash));return P;}
-    if(waiting)return[tg('dim','Đang gửi…')];
+    const note=notice?tg('warn',notice):null;
+    if(!alive()){P.push(tg('bad','Bạn bị loại'),'lượt của '+nameOfSeat(st.turn));if(clock)P.push(clock);P.push(...off);if(note)P.push(note);return P;}
+    if(st.turn!==G.you){P.push('Lượt của '+nameOfSeat(st.turn));if(clock)P.push(clock);P.push(...off);if(note)P.push(note);if(flash)P.push(tg('bad',flash));return P;}
+    if(waiting)return[tg('dim','Đang gửi…'),...off];
     P.push(tg('good','Lượt bạn'));if(clock)P.push(clock);
     P.push(mode==='wall'?'tường '+(orient?'dọc':'ngang'):'chọn ô');
+    P.push(...off);if(note)P.push(note);
     if(flash)P.push(tg('bad',flash));
     return P;
   }
@@ -518,7 +549,7 @@ const R3D=(()=>{
 
   /* ================= Vào / ra ================= */
   function enter(a){
-    api=a;G=a.game();active=true;first=true;mode='move';orient=0;ghost=null;waiting=false;pend=null;logKey='';celebrated=false;shownWalls=0;pawns=[];wasMine=false;lastTick=0;infoHtml='';
+    api=a;G=a.game();active=true;first=true;mode='move';orient=0;ghost=null;waiting=false;pend=null;logKey='';celebrated=false;shownWalls=0;pawns=[];wasMine=false;lastTick=0;infoHtml='';offline=new Set();notice='';
     try{Stage.setTerrain(null);}catch(e){}
     try{UI.theme(null);if(typeof Weather!=='undefined')Weather.set(null);}catch(e){}
     Walls.clear();Fireworks.stop();
@@ -541,7 +572,7 @@ const R3D=(()=>{
   function prewarm(){try{Stage.prewarm();}catch(e){}}
   function exit(){
     if(!active)return;
-    active=false;clearInterval(clock);clock=0;clearTimeout(flashT);clearTimeout(pendTimer);
+    active=false;clearInterval(clock);clock=0;clearTimeout(flashT);clearTimeout(noticeT);notice='';offline=new Set();clearTimeout(pendTimer);
     for(const s of pawns){if(!s)continue;Stage.scene.remove(s.g);for(const m of s.fmat)m.dispose();if(s.tex)s.tex.dispose();s.ring.geometry.dispose();s.ring.material.dispose();}
     pawns=[];Walls.clear();Walls.hideGhost();Fireworks.stop();clearBoard();Stage.setHints([]);Stage.setLabels([]);
     Camera.ext=null;Camera.fol=-1;Camera.sub=null;Camera.face=false;   /* trả camera về cho Classic (Pawns.list chỉ có 2 quân) */
@@ -556,5 +587,5 @@ const R3D=(()=>{
     G=null;api=null;Stage.invalidate(true);
   }
 
-  return{enter,exit,update,say,rejected,statusParts,hover,click,key,setMode,rotate,cycleView,resign,exitAsk,prewarm,get active(){return active;},get game(){return G;}};
+  return{enter,exit,update,say,presence,rejected,statusParts,hover,click,key,setMode,rotate,cycleView,resign,exitAsk,prewarm,get active(){return active;},get game(){return G;}};
 })();

@@ -171,6 +171,7 @@ D2 = {
 "bạn đầu hàng":("you resigned","du hast aufgegeben","вы сдались","あなたは降参しました","你认输了"),
 "bạn hết giờ":("you ran out of time","deine Zeit ist abgelaufen","у вас вышло время","あなたは時間切れです","你超时了"),
 "{} rớt mạng":("{} disconnected","{} wurde getrennt","{} отключился","{} の接続が切れました","{} 掉线了"),
+"{} đã nối lại":("{} reconnected","{} ist wieder verbunden","{} снова в сети","{} が再接続しました","{} 重新连上了"),
 "{} đầu hàng":("{} resigned","{} hat aufgegeben","{} сдался","{} が降参しました","{} 认输了"),
 "{} hết giờ":("{} ran out of time","Bei {} ist die Zeit abgelaufen","у {} вышло время","{} は時間切れです","{} 超时了"),
 "[[grass]] ẩn trong cỏ":("[[grass]] hiding in the grass","[[grass]] im Gras versteckt","[[grass]] прячется в траве","[[grass]] 草むらに隠れている","[[grass]] 藏在草丛中"),

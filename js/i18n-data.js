@@ -2424,6 +2424,13 @@ const I18N_DATA={
 "{} の接続が切れました",
 "{} 掉线了"
 ],
+"{} đã nối lại": [
+"{} reconnected",
+"{} ist wieder verbunden",
+"{} снова в сети",
+"{} が再接続しました",
+"{} 重新连上了"
+],
 "{} đầu hàng": [
 "{} resigned",
 "{} hat aufgegeben",

@@ -96,5 +96,32 @@ ctx.R3D.exit();must(!ctx.R3D.active,'exited');
   ctx.R3D.exit();
 }
 
+// ---- Thẻ trạng thái kiểu Classic: rớt mạng / nối lại / lý do kết thúc ----
+{
+  const txt=()=>ctx.statusP.map(x=>typeof x==='string'?x:x[0]+':'+x[1]).join(' | ');
+  G=game(3,0);ctx.R3D.exit();ctx.R3D.enter(api);ctx.R3D.update(G);run(30);sys.length=0;
+  const other=G.st.order.find(x=>x!==G.you),slotOf=G.seatOf.indexOf(other);
+  const lob=(on)=>({seats:[0,1,2,3].map(i=>G.seatOf[i]>=0?{name:'x',color:0,ready:true,online:i===slotOf?on:true}:null),you:0,host:0,started:true});
+  ctx.R3D.presence(lob(false));run(2);
+  must(ctx.statusP.some(x=>Array.isArray(x)&&x[0]==='bad'&&/rớt mạng/.test(x[1])),'thẻ đỏ "X rớt mạng": '+txt());
+  must(sys.some(l=>/rớt mạng/.test(l)),'dòng log rớt mạng: '+JSON.stringify(sys));
+  ctx.R3D.presence(lob(true));run(2);
+  must(!ctx.statusP.some(x=>Array.isArray(x)&&x[0]==='bad'&&/rớt mạng/.test(x[1])),'nối lại thì xóa thẻ đỏ: '+txt());
+  must(sys.some(l=>/đã nối lại/.test(l)),'dòng log đã nối lại');
+  // người bị loại vì hết giờ giữa ván: báo một lần
+  sys.length=0;const st3=JSON.parse(JSON.stringify(G.st));RC.eliminate(st3,other);RC.rebuild(st3);
+  G={...G,st:st3,last:{by:other,out:'turn'}};ctx.R3D.update(G);run(2);
+  must(sys.some(l=>/hết giờ/.test(l))&&txt().includes('hết giờ'),'thông báo hết giờ: '+txt()+' '+JSON.stringify(sys));
+  ctx.R3D.update(G);must(sys.length===1,'không báo lặp khi rgame gửi lại');
+  // kết thúc vì người cuối cùng rớt mạng / đầu hàng: lý do giống Classic
+  for(const [why,vi] of [['timeout','rớt mạng'],['resign','đầu hàng'],['turn','hết giờ']]){
+    const g5=JSON.parse(JSON.stringify(G.st)),lose=g5.order.find(x=>x!==G.you);RC.eliminate(g5,lose);RC.rebuild(g5);
+    const base=game(2,0);const gg={...base,st:g5,reason:why,last:{by:lose,out:why}};g5.over=true;g5.winner=G.you;
+    ctx.R3D.exit();G=gg;ctx.R3D.enter(api);ctx.R3D.update(G);run(2);
+    must(ctx.statusP[0][0]==='good'&&new RegExp(vi).test(ctx.statusP[1]),'kết thúc '+why+': '+txt());
+  }
+  ctx.R3D.exit();
+}
+
 console.log('log lines:',sys.length,sys.slice(0,4));console.log('sent',JSON.stringify(sent));
 console.log(ok?'SMOKE OK':'SMOKE FAIL');
