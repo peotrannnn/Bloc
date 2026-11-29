@@ -314,7 +314,7 @@ const Pawns={
   /* ----- Mở rương: quân đứng yên ở ô kề, quay mặt về rương, chờ rương mở xong (chỉ lấy nhịp; hình ảnh rương do Terrain.openChest lo) ----- */
   chestInit(s,seg){
     const r=seg.cell[0],c=seg.cell[1],cf=CFG.CHEST;
-    s.an={k:'chest',t:0,dur:cf.wait,r,c,gift:seg.gift,shown:false};
+    s.an={k:'chest',t:0,dur:cf.wait,r,c,gift:seg.gift,shown:false,by:this.groundY(s.g.position.x,s.g.position.z)};   /* by = độ cao nền chỗ quân đang đứng (mặt đá thật): đứng trên đá thấp/cao thì phải giữ nguyên độ cao đó suốt lúc mở rương, không lấy TOP (mặt ô thường) làm nền kẻo quân lún xuống mặt bằng */
     s.tyaw=Math.atan2(cellX(c)-s.g.position.x,cellZ(r)-s.g.position.z);   /* nhìn về phía rương */
     if(typeof Terrain!=='undefined')Terrain.openChest(r,c);
   },
@@ -322,8 +322,8 @@ const Pawns={
     const a=s.an,cf=CFG.CHEST;a.t+=dt;
     if(!a.shown&&a.t>=cf.reveal){a.shown=true;Sfx.gift(a.gift,cellX(a.c),cellZ(a.r));if(typeof Marks!=='undefined')Marks.pop(cellX(a.c),cellZ(a.r),a.gift,cf.popHold);}   /* quà lộ ra */
     const u=a.shown?clamp((a.t-cf.reveal)/.35,0,1):0;
-    s.g.position.y=TOP+.14*Math.sin(Math.PI*u);   /* nhún mừng một cái khi thấy quà */
-    if(a.t>=a.dur){s.g.position.y=TOP;s.an=null;}
+    s.g.position.y=a.by+.14*Math.sin(Math.PI*u);   /* nhún mừng một cái khi thấy quà (trên nền đang đứng) */
+    if(a.t>=a.dur){s.g.position.y=a.by;s.an=null;}   /* xong vẫn ở nền cũ; đoạn walk kế tiếp mới đi xuống ô rương */
   },
 
   /* ----- Chui vào / thoát khỏi cỏ: chỉ bật/tắt mesh, không có hoạt ảnh riêng (không vật liệu trong suốt, không biên dịch lại shader).
