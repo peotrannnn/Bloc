@@ -251,6 +251,7 @@ const R3D=(()=>{
     const mine=myTurn();if(mine&&!wasMine&&st.ply>0)Sfx.play('ui:turn');wasMine=mine;   /* tới lượt bạn: chuông 2 nốt rất nhẹ */
     Stage.invalidate(true);
     applyHints();hud();ensureLoop();
+    if(typeof Perf!=='undefined'&&Perf.on)Perf.route();   /* phím F đang bật: tính lại đường về đích của mọi người */
   }
   function celebrate(){
     const st=G.st,w=st.winner,s=pawns[w];celebrated=true;
@@ -418,6 +419,7 @@ const R3D=(()=>{
     else if(k==='KeyC')Chat.toggle();
     else if(k==='KeyI')Guide.open();
     else if(k==='KeyP')resign();
+    else if(k==='KeyF')Perf.key(ev);   /* lớp phủ chẩn đoán (js/perf.js): fps, biểu đồ, đường về đích của mọi người */
     else if(k==='Escape'){if(Chat.isOpen)Chat.close();else exitAsk();}
     else if(k.startsWith('Arrow')){if(!(mode==='wall'?arrowWall(k):arrowMove(k)))return;}
     else if(k==='Enter'||k==='NumpadEnter'){if(!confirmWall())return;}
@@ -532,13 +534,13 @@ const R3D=(()=>{
     const dt=sdt;
     const cb=Camera.update(dt);let busy=cb;
     let pb=false;for(const s of pawns)if(s&&pawnUpdate(s,dt))pb=true;
-    const wb=Walls.update(dt),hb=Stage.updateHints(dt),fb=Fireworks.update(dt),gb=Walls.pulse(dt);
+    const wb=Walls.update(dt),hb=Stage.updateHints(dt),fb=Fireworks.update(dt),gb=Walls.pulse(dt),rb=typeof RouteView!=='undefined'&&RouteView.update(dt);
     if(decor){flagWave(now/1000);busy=true;}
     if(Camera.fol>=0&&(!pawns[Camera.fol]||pawns[Camera.fol].gone)){Camera.resetView();hud();}   /* quân đang bám đã biến mất */
     if(cb&&G&&sig!==App.arrowDir('ArrowUp')+'|'+App.arrowDir('ArrowRight'))updateLabels();   /* camera xoay sang hướng khác: đổi tên phím trên nhãn */
-    if(busy||pb||wb||hb||fb||gb)Stage.need=3;
+    if(busy||pb||wb||hb||fb||gb||rb)Stage.need=3;
     if(pb||wb)Stage.shadowDirty=true;
-    if(Stage.need>0){Stage.need--;Stage.render();}
+    if(Stage.need>0){Stage.need--;Stage.render();if(typeof Perf!=='undefined')Perf.tick(now,performance.now()-now);}   /* số liệu cho lớp phủ F (CPU cả khung) */
   }
   function ensureLoop(){if(!rafOn){rafOn=true;t0=performance.now();requestAnimationFrame(frame);}}
 
@@ -548,6 +550,7 @@ const R3D=(()=>{
     try{Stage.setTerrain(null);}catch(e){}
     try{UI.theme(null);if(typeof Weather!=='undefined')Weather.set(null);}catch(e){}
     Walls.clear();Fireworks.stop();
+    if(typeof Perf!=='undefined')Perf.reset();
     if(typeof Blocker!=='undefined'&&Blocker.clear)Blocker.clear();
     if(typeof Badges!=='undefined')Badges.clear();if(typeof Marks!=='undefined')Marks.clear();
     for(const s of Pawns.list)s.g.visible=false;
@@ -579,6 +582,7 @@ const R3D=(()=>{
     Chat.detach();
     if(typeof BgAudio!=='undefined')BgAudio.stop();
     Sfx.stopAll();
+    if(typeof Perf!=='undefined')Perf.reset();if(typeof RouteView!=='undefined')RouteView.clear();
     G=null;api=null;Stage.invalidate(true);
   }
 

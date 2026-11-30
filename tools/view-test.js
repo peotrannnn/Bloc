@@ -27,6 +27,7 @@ const ctx=vm.createContext({
   UI:{init(){},render(){},renderBar(){},el:new Proxy({},{get:()=>({})}),progress(){},lockMenu(){}},Menu:{init(){}},Input:{slotAtPointer:()=>null,targetAtPointer:()=>null},
   Terrain:{setPieces(){log.pieces++;},setTraps(p,i){log.traps.push([p,!!i]);},setGateBlocked(c){log.blocked.push(c.map(k=>k.join()).join('|'));},
     fireTrap(r,c){log.fire.push([r,c]);},flashGate(r,c){log.flash.push([r,c]);},update:()=>false,shadowBusy:false,setBiome(){},openChest(r,c){log.chests.push([r,c]);},syncChests(){}},
+  Perf:{on:false,sent:0,rtt:0,note(){},reset(){},route(){},tick(){}},RouteView:{init(){},clear(){},update:()=>false},
   Marks:{set(l){log.marks.push(l.map(e=>e.kind+'@'+e.key).join(','));},clear(){},beam(...a){log.beams.push(a);},update:()=>false,pop(...a){log.pops.push(a);}},
   AIs:{get:()=>null},AIWorker:{},Online:{},loadThree:async()=>{},
 });

@@ -64,7 +64,7 @@ const RushUI=(()=>{
   /* ================= VÁN ĐẤU (3D, js/view/rush3d.js) ================= */
   const apiFor=()=>({
     game:()=>game,
-    send:m=>{if(conn)conn.send(m);},
+    send:m=>{if(m&&(m.t==='move'||m.t==='wall'))Perf.sent=performance.now();if(conn)conn.send(m);},   /* Perf.sent: đo độ trễ nước đi → lúc server trả rgame (hiện ở lớp phủ F) */
     why:c=>WALL_WHY[c]||'Không đặt được.',
     resign:()=>{if(conn)conn.send({t:'resign'});},
     again:()=>{if(conn)conn.send({t:'again'});},
@@ -99,6 +99,7 @@ const RushUI=(()=>{
   function onGame(m){
     const st=m.st;R.rebuild(st);
     const first=!game;
+    if(Perf.sent){Perf.rtt=performance.now()-Perf.sent;Perf.rttN=(Perf.rttN|0)+1;Perf.sent=0;}
     game={st,seatOf:m.seatOf,names:m.names,colors:m.colors,you:m.you,slot:m.slot,last:m.last,reason:m.reason,turnLeft:m.turnLeft};
     if(first||!inGame){if(!inGame&&!entering)enterGame();else if(inGame)R3D.update(game);}
     else R3D.update(game);
@@ -116,7 +117,7 @@ const RushUI=(()=>{
       return;
     }
     if(t==='rgame'){lost=false;onGame(m);return;}
-    if(t==='rrejected'){if(inGame)R3D.rejected(WALL_WHY[m.reason]||'Bị từ chối.');return;}
+    if(t==='rrejected'){Perf.sent=0;if(inGame)R3D.rejected(WALL_WHY[m.reason]||'Bị từ chối.');return;}
     if(t==='chat'||t==='chatRejected'){if(inGame)Chat.recv(t,m);return;}
     if(t==='replaced'){leave('Phòng này vừa được mở ở tab khác.');return;}
     if(t==='error'){leave(m.reason==='version'?'Game vừa được cập nhật. Hãy tải lại trang (Ctrl+F5).':'Lỗi kết nối. Thử lại nha.');return;}

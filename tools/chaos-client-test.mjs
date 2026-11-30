@@ -30,7 +30,7 @@ function makeClient(){
     Menu:{init(){},leaveRoom(){},show(){}},
     Stage:{setHints(){log.hints++;},setLabels(){},invalidate(){},setTerrain(t,seed){log.terrain.push({terr:t?Array.from(t).join(''):null,seed});}},
     Walls:{add(o,r,c,p){log.walls.push({o,r,c,p});},clear(){log.walls.length=0;},showGhost(){},hideGhost(){},showTarget(){},rubble(){},remove(){log.removed++;}},
-    Badges:{clear(){},show(){}},Marks:{set(){},clear(){},beam(){},update(){return false;},pop(){log.pops++;}},Review:{reset(){},snap(){},skip(){},judge(){return null;}},
+    Badges:{clear(){},show(){}},Perf:{on:false,sent:0,rtt:0,note(){},reset(){},route(){},tick(){}},RouteView:{init(){},clear(){},update:()=>false},Marks:{set(){},clear(){},beam(){},update(){return false;},pop(){log.pops++;}},Review:{reset(){},snap(){},skip(){},judge(){return null;}},
     Fireworks:{stop(){},play(p){log.won.push(p);}},
     Pawns:{reset(){},place(i){log.place.push(i);},win(){},script(){},quiet(){return true;},list:[{},{}]},
     Camera:{snapHome(){},follow(){},cycle(){},toggleFollow(){},ty:0,lock(){},unlock(){}},

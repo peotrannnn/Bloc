@@ -24,6 +24,7 @@ const ctx=vm.createContext({
   Review:{reset(){},snap(){},skip(){},judge:()=>null},
   UI:{init(){},render(){},renderBar(){},el:new Proxy({},{get:()=>({})}),progress(){},lockMenu(){}},Menu:{init(){}},Input:{slotAtPointer:()=>null,targetAtPointer:()=>null},
   Terrain:{setPieces(){},setTraps(){},setGateBlocked(){},fireTrap(){},flashGate(){},update:()=>false,shadowBusy:false,setBiome(){},openChest(){},syncChests(){}},
+  Perf:{on:false,sent:0,rtt:0,note(){},reset(){},route(){},tick(){}},RouteView:{init(){},clear(){},update:()=>false},
   Marks:{set(){},clear(){},beam(){},update:()=>false,pop(){}},
   AIWorker:{decide:async()=>null},Online:{},loadThree:async()=>{},
 });

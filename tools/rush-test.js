@@ -46,5 +46,22 @@ for(let g=0;g<400;g++){
 }
 /* rebuild khớp */
 {const st=R.make(3);R.apply(st,0,{wall:{o:1,r:2,c:2}});const hb=st.hb.join(),vb=st.vb.join();R.rebuild(st);ok(hb===st.hb.join()&&vb===st.vb.join(),'rebuild khớp');}
+/* Route.planRush (js/route.js, vẽ đường khi bấm F ở Rush): độ dài khớp RushCore.dist, đường đi hợp lệ qua tường, kết thúc ở trung tâm */
+{
+  const Route=require('../js/route.js');
+  for(let g=0;g<300;g++){
+    const np=2+(g%3),st=R.make(np);
+    for(let w=0;w<(g%14);w++){const s=st.order[w%st.order.length],o=rnd()<.5?0:1,rr=(rnd()*8)|0,cc=(rnd()*8)|0;if(R.canWall(st,s,o,rr,cc))R.apply(st,s,{wall:{o,r:rr,c:cc}}),R.nextTurn(st);}
+    for(const s of st.order){
+      const p=Route.planRush(R,st,s);
+      ok(p.ok&&p.steps===R.dist(st,s),'planRush dài bằng RushCore.dist (g='+g+')');
+      ok(p.path.length===p.steps+1&&p.path[0].r===st.pl[s][0]&&p.path[0].c===st.pl[s][1],'path[0] là ô đang đứng');
+      const e=p.path[p.path.length-1];ok(e.r===R.GOAL[0]&&e.c===R.GOAL[1],'đường kết thúc ở trung tâm');
+      let legal=true;for(let i=1;i<p.path.length;i++){const a=p.path[i-1],b=p.path[i];if(Math.abs(a.r-b.r)+Math.abs(a.c-b.c)!==1||R.blk(st,a.r,a.c,b.r-a.r,b.c-a.c))legal=false;}
+      ok(legal,'mỗi bước kề nhau và không xuyên tường');
+    }
+  }
+  ok(!Route.planRush(R,R.make(2),1).ok,'ghế trống thì không có đường');
+}
 console.log(bad?('Rush core: '+bad+' lỗi / '+n):('Rush core: '+n+' kiểm tra đạt'));
 process.exit(bad?1:0);

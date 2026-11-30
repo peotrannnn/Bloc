@@ -1,7 +1,7 @@
 import json,sys,importlib
 import os;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 D={}
-for m in ['d1','d2','d3','d4']:
+for m in ['d1','d2','d3','d4','d5','d6']:
     try: mod=importlib.import_module(m)
     except ModuleNotFoundError: continue
     for k,v in vars(mod).items():

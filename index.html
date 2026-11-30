@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/guide.css?v=2">
 <link rel="stylesheet" href="css/chat.css">
 <link rel="stylesheet" href="css/rush.css">
+<link rel="stylesheet" href="css/perf.css">
 </head>
 <body>
 <header>
@@ -38,6 +39,12 @@
     <span id="evBt"></span><span id="evWt"></span>
   </div>
   <div id="host"></div>
+  <!-- Lớp phủ chẩn đoán kiểu F3 (phím F, js/perf.js): chữ nổi không khung ở hai bên + biểu đồ dưới đáy; không chặn chuột; màu theo theme/biome như chat. -->
+  <div id="pf" hidden aria-hidden="true">
+   <div id="pfL" class="pfcol"></div>
+   <div id="pfR" class="pfcol pfr"></div>
+   <canvas id="pfG" hidden></canvas>
+  </div>
   <!-- Chat trong ván (js/chat.js, chỉ online): phím C mở/đóng. Không chặn bàn cờ; màu theo biome (nằm trong #board nên dùng chung biến màu). -->
   <div id="chFeed" aria-hidden="true"></div>
   <div id="ch" hidden>
@@ -246,6 +253,8 @@ Rush: Chế độ chơi lên tới 4 người.">Chế độ
 <script src="js/view/walls.js"></script>
 <script src="js/view/badges.js"></script>
 <script src="js/view/marks.js"></script>
+<script src="js/route.js"></script>
+<script src="js/view/route.js"></script>
 <script src="js/view/fireworks.js"></script>
 <script src="js/view/camera.js"></script>
 <script src="js/tooltip.js"></script>
@@ -259,6 +268,7 @@ Rush: Chế độ chơi lên tới 4 người.">Chế độ
 <script src="js/menu.js"></script>
 <script src="js/menu-fx.js"></script>
 <script src="js/input.js"></script>
+<script src="js/perf.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -1,31 +1,5 @@
 'use strict';
 /* [APP] Điều phối ván cờ + vòng lặp vẽ. File này nạp cuối cùng và khởi động mọi thứ. */
-/* [PERF] Bảng đo lag (phím F): fps thật lúc đang vẽ, thời gian CPU mỗi khung, và độ trễ mạng (gửi nước đi → server trả lời).
-   Cách đọc: fps thấp mà CPU/khung nhỏ → nghẽn ở GPU (đồ họa); CPU/khung lớn → nghẽn ở JS; fps tốt mà "mạng" cao (>300ms) → lag do mạng/server. */
-const Perf={
-  on:false,el:null,sent:0,rtt:0,n:0,t0:0,cpu:0,fps:0,cpuAvg:0,
-  toggle(){
-    this.on=!this.on;
-    if(!this.el){const e=this.el=document.createElement('div');e.style.cssText='position:fixed;left:6px;bottom:44px;z-index:99;font:12px/1.4 monospace;color:#0f0;background:rgba(0,0,0,.6);padding:4px 7px;border-radius:4px;pointer-events:none;white-space:pre';document.body.appendChild(e);}
-    this.el.hidden=!this.on;this.n=0;this.cpu=0;this.t0=0;
-  },
-  /* Ghi thời gian một bước nặng (console + bảng F). slow=true: chỉ ghi khi bất thường (khung > 250ms) */
-  log:[],
-  note(what,ms,slow){
-    this.log.push(what+' '+ms.toFixed(0)+'ms');if(this.log.length>5)this.log.shift();
-    if(slow||ms>150)console.warn('[bloc] '+what+': '+ms.toFixed(0)+' ms');
-  },
-  tick(now,cpu){
-    if(!this.on)return;
-    if(!this.t0)this.t0=now;
-    this.n++;this.cpu+=cpu;
-    if(now-this.t0>=500){
-      this.fps=this.n*1000/(now-this.t0);this.cpuAvg=this.cpu/this.n;this.n=0;this.cpu=0;this.t0=now;
-      this.el.textContent='vẽ: '+this.fps.toFixed(0)+' fps · CPU '+this.cpuAvg.toFixed(1)+' ms/khung\nmạng: '+(this.rtt?this.rtt.toFixed(0)+' ms':'—')+(S.net?'':' (offline)')+'\nđộ phân giải x'+(Stage.ren?Stage.ren.getPixelRatio().toFixed(2):'?')+(this.log.length?'\n'+this.log.join(' · '):'');
-    }
-  }
-};
-
 const App={
   ready:false,busy:false,timer:0,aiTok:0,cfg:null,rw:0,rh:0,   /* busy: màn hình tải đang chạy → vòng lặp không vẽ, phím/nút không có tác dụng */
   pend:null,   /* chờ phím thứ hai để chọn ô chéo: {dr,dc,t} = hướng tới quân đối thủ + thời điểm bấm */
@@ -79,7 +53,7 @@ const App={
   newGameBuild(){
     const net=this.cfg.net;
     Sfx.stopAll();this.buildTerrain(net&&net.map);
-    Walls.clear();Badges.clear();Marks.clear();Review.reset();Fireworks.stop();Pawns.reset();if(typeof Blocker!=='undefined')Blocker.clear();Camera.snapHome();Stage.invalidate(true);
+    Walls.clear();Badges.clear();Marks.clear();RouteView.clear();Perf.reset();Review.reset();Fireworks.stop();Pawns.reset();if(typeof Blocker!=='undefined')Blocker.clear();Camera.snapHome();Stage.invalidate(true);
     this.syncTerrain(true);   /* sau khi quân về chỗ: dấu cổng/bẫy và tấm bẫy về trạng thái đầu ván NGAY (không nhún, không bóng cũ) */
   },
   /* Bước 3: khởi động ván (sau khi cảnh đã làm nóng) */
@@ -218,7 +192,7 @@ const App={
     S.mode='move';S.use=null;S.tgt=null;S.hov=null;S.last=[null,null];S.animLock=false;S.event=null;   /* dựng lại ván: quân đặt thẳng vào chỗ, không còn hoạt ảnh nào để đợi */
     S.net.wait=false;S.net.offline=false;S.net.reason=m.reason||null;
     S.net.deadline=!S.over&&m.turnLeft?Date.now()+m.turnLeft:0;S.net.rematch=m.rematch||{me:false,opp:false};
-    Walls.clear();Badges.clear();Marks.clear();Review.reset();Fireworks.stop();Pawns.reset();Camera.snapHome();Stage.invalidate(true);
+    Walls.clear();Badges.clear();Marks.clear();RouteView.clear();Perf.reset();Review.reset();Fireworks.stop();Pawns.reset();Camera.snapHome();Stage.invalidate(true);
     if(S.chaos){   /* Hỗn Loạn: tường có thể bị búa/cuốc chim gỡ nên không dựng theo nhật ký; snapshot có sẵn chủ tường (p) và các khe bị phá (dead) */
       for(const w of m.snapshot.walls)Walls.add(w.o,w.r,w.c,w.p||0,true);
       for(const d of m.snapshot.dead||[])Walls.rubble(d.o,d.r,d.c);
@@ -238,7 +212,7 @@ const App={
       case'applied':
         if(S.over)return;
         if(m.seq!==S.ply){S.net.conn.sync();return;}   /* lệch nước: xin trạng thái đầy đủ rồi dựng lại */
-        if(Perf.sent){Perf.rtt=performance.now()-Perf.sent;Perf.sent=0;}   /* thời gian từ lúc gửi nước đi tới lúc server trả lời */
+        if(Perf.sent){Perf.rtt=performance.now()-Perf.sent;Perf.rttN=(Perf.rttN|0)+1;Perf.sent=0;}   /* thời gian từ lúc gửi nước đi tới lúc server trả lời */
         S.net.wait=false;S.net.note='';S.net.deadline=!m.over&&m.turnLeft?Date.now()+m.turnLeft:0;
         if(S.chaos)this.netApplyChaos(m);else this.play(m.action);
         return;
@@ -481,7 +455,7 @@ const App={
 
   /* ----- Đồng bộ giao diện và cảnh 3D với trạng thái ----- */
   refresh(){
-    this.pend=null;
+    this.pend=null;if(Perf.on)Perf.route();
     const ht=humanTurn();if(ht&&!this._ht&&!allAI())Sfx.play('ui:turn');this._ht=ht;   /* tới lượt bạn: chuông 2 nốt rất nhẹ */
     /* Chế độ chọn mục tiêu của búa/cuốc chim chỉ có nghĩa khi đang là lượt mình và còn món đó; lượt thêm của giày thì chỉ được đi quân */
     if(S.mode==='item'&&(!humanTurn()||!S.inv||S.inv[S.me].indexOf(S.use)<0||S.bonus[S.me]===2)){S.mode='move';S.use=null;S.tgt=null;}
@@ -530,7 +504,7 @@ const App={
       try{
         await st(10,'Đang tải three.js…');await loadThree();
         await st(30,'Dựng bàn cờ…');Stage.init(UI.el.host);Walls.init(Stage.scene);Fireworks.init(Stage.scene);
-        await st(48,'Tạo quân cờ…');Pawns.build(Stage.scene);Blocker.build(Stage.scene);Badges.init(Stage.scene);Marks.init(Stage.scene);Input.init(Stage.ren.domElement);
+        await st(48,'Tạo quân cờ…');Pawns.build(Stage.scene);Blocker.build(Stage.scene);Badges.init(Stage.scene);Marks.init(Stage.scene);RouteView.init(Stage.scene);Input.init(Stage.ren.domElement);
         this.ready=true;
       }finally{this.prepP=null;}
     })();
@@ -609,7 +583,7 @@ const App={
     else if(k==='KeyE')this.cycleView();
     else if(k==='KeyT')this.toggleAnalysis();
     else if(k==='KeyP')this.resetOrRematch();
-    else if(k==='KeyF')Perf.toggle();
+    else if(k==='KeyF')Perf.key(ev);   /* F: bật/tắt lớp phủ chẩn đoán · Shift+F: gọn/đầy đủ */
     else if(k==='KeyB'){if(!CFG.BLOCKER.key||S.net||!S.chaos)return;   /* online: server mới là trọng tài, client không tự gọi (sẽ lệch luật) */
      if(S.blocker>=0)this.blockerLeave();else this.blockerEvent();}   /* thử: gọi / đuổi người chặn đường */
     else if(k==='Space'){if(!allAI()||S.over)return;S.paused=!S.paused;this.refresh();this.schedule();}   /* máy đấu máy: tạm dừng / tiếp tục */
@@ -742,7 +716,7 @@ const App={
       App.eventTick();
       if(S.animLock&&(S.over||Pawns.quiet()||now>App.animDeadline)){S.animLock=false;App.refresh();}   /* hai quân đã đứng yên: mở lượt (hiện ô đi được, cho bấm) */
       if(App.markWait){Stage.need=3;if(Pawns.quiet()){App.markWait=false;App.syncMarks(false);}}   /* hai quân đã diễn xong: giờ mới đổi dấu cổng/bẫy */
-      const mb=Marks.update(dt);
+      const mb=Marks.update(dt)|RouteView.update(dt);
       if(cb||pb||wb||hb||fb||bb||gb||tb||mb||nb||wx)Stage.need=3;
       if(cb&&App.sig!==App.arrowDir('ArrowUp')+'|'+App.arrowDir('ArrowRight'))App.updateLabels();   /* camera xoay sang hướng khác: đổi tên phím trên nhãn */
       if(pb||wb||Terrain.shadowBusy)Stage.shadowDirty=true;   /* tấm bẫy nhún cũng đổi bóng (trước đây không dựng lại → bóng cũ còn mãi) */

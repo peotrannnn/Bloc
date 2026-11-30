@@ -5,7 +5,7 @@ Game cờ 3D chạy trên trình duyệt (biến thể Quoridor), giao diện ti
 ## Chạy thử
 
 - Mở thẳng `index.html` trong trình duyệt (cần mạng để tải three.js), hoặc chạy một server tĩnh: `python3 -m http.server 8000` rồi vào <http://localhost:8000>.
-- Phím tắt: `Q` đi quân · `W` đặt tường · `R` xoay tường · `E` đổi góc nhìn · `T` bật/tắt đánh giá · `C` chat (online) · `P` ván mới · `Space` tạm dừng (máy đấu máy) · `Esc` về menu · mũi tên để đi quân / dời tường.
+- Phím tắt: `Q` đi quân · `W` đặt tường · `R` xoay tường · `E` đổi góc nhìn · `T` bật/tắt đánh giá · `F` bảng chẩn đoán + vẽ đường về đích ngắn nhất của hai quân · `C` chat (online) · `P` ván mới · `Space` tạm dừng (máy đấu máy) · `Esc` về menu · mũi tên để đi quân / dời tường.
 
 ## Cấu trúc
 
@@ -16,6 +16,7 @@ Game cờ 3D chạy trên trình duyệt (biến thể Quoridor), giao diện ti
 | `js/rules.js` | Lớp mỏng nối lõi luật với trạng thái `S` của client (giữ tên hàm cũ cho AI/giao diện) |
 | `js/ai/` | Các AI (mỗi file một AI, đăng ký qua `registry.js`), worker chạy AI nặng |
 | `js/view/` | Phần 3D: bàn cờ, quân, tường, camera, pháo bông; `terrain.js` dựng đá thấp/cao (`Terrain.heightAt`), `pawns.js` leo/nhảy theo độ cao |
+| `js/route.js`, `js/view/route.js`, `js/perf.js`, `css/perf.css` | Phím `F`: bảng chẩn đoán (hiệu năng) + đường về đích ngắn nhất của cả hai quân (tính ở `route.js` bằng luật lõi, vẽ ở `view/route.js`) |
 | `js/tooltip.js` | Khung mô tả khi rê chuột (thay `title` mặc định): đặt `data-tip` / `data-tn` / `data-tk` lên phần tử |
 | `js/sfx.js` | **Âm thanh** (WebAudio, tổng hợp, không cần file): hover/click, bước chân theo mặt đất, trượt băng, bẫy lò xo, cổng, rương, tường, người chặn đường, pháo bông, môi trường theo biome |
 | `js/app.js`, `ui.js`, `menu.js`, `input.js` | Điều phối ván, giao diện, menu, chuột/phím |
@@ -27,6 +28,9 @@ Game cờ 3D chạy trên trình duyệt (biến thể Quoridor), giao diện ti
 
 ```
 node tools/core-test.js                       # kiểm thử lõi luật
+node tools/route-test.js                      # đường về đích của bảng F (js/route.js): khớp R.dist, mọi bước hợp lệ, nước/cổng/cát/băng/bẫy/đá
+node tools/routeview-test.js                  # logic vẽ đường (view/route.js) bằng THREE giả
+python3 tools/perf-ui-test.py                 # lớp phủ F (kiểu F3, cả Rush) trên Chromium headless (6 ngôn ngữ, không lộ quân trong cỏ)
 node tools/items-test.js                      # kiểm thử rương và vật phẩm của lõi luật (kèm hàng trăm ván ngẫu nhiên kiểm các bất biến)
 node tools/view-test.js                       # kiểm thử logic hoạt ảnh Hỗn Loạn phía client (không cần trình duyệt)
 node tools/blocker-balance-test.js            # cân bằng người chặn đường: chỉ nhắm bên dẫn xa, lợi thế càng lớn càng sát + đứng lâu, rời sớm khi hết dẫn

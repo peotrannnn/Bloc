@@ -1522,11 +1522,11 @@ const I18N_DATA={
 "退出"
 ],
 "KHUNG CHẬM": [
-"SLOW FRAMES",
-"LANGSAME FRAMES",
-"МЕДЛЕННЫЕ КАДРЫ",
-"フレーム低下",
-"帧率偏低"
+"SLOW FRAME",
+"LANGSAMES BILD",
+"МЕДЛЕННЫЙ КАДР",
+"遅いフレーム",
+"慢帧"
 ],
 "Bạn": [
 "You",
@@ -3452,6 +3452,335 @@ const I18N_DATA={
 "Вернуться",
 "再参加",
 "重新加入"
+],
+"Chẩn đoán": [
+"Diagnostics",
+"Diagnose",
+"Диагностика",
+"診断",
+"诊断"
+],
+"Hiệu năng": [
+"Performance",
+"Leistung",
+"Производительность",
+"パフォーマンス",
+"性能"
+],
+"Tốc độ vẽ": [
+"Frame rate",
+"Bildrate",
+"Частота кадров",
+"フレームレート",
+"帧率"
+],
+"CPU mỗi khung": [
+"CPU per frame",
+"CPU pro Bild",
+"ЦП на кадр",
+"1フレームのCPU",
+"每帧 CPU"
+],
+"Độ trễ mạng": [
+"Network latency",
+"Netzwerklatenz",
+"Задержка сети",
+"ネットワーク遅延",
+"网络延迟"
+],
+"Độ phân giải": [
+"Resolution",
+"Auflösung",
+"Разрешение",
+"解像度",
+"分辨率"
+],
+"Đường về đích": [
+"Shortest path to goal",
+"Kürzester Weg zum Ziel",
+"Кратчайший путь к цели",
+"ゴールへの最短経路",
+"到达终点的最短路径"
+],
+"Đang ẩn trong cỏ": [
+"Hidden in grass",
+"Im Gras versteckt",
+"Скрыт в траве",
+"草に隠れている",
+"藏在草丛中"
+],
+"Không có đường": [
+"No path",
+"Kein Weg",
+"Пути нет",
+"経路なし",
+"无路可走"
+],
+"Ván đã kết thúc": [
+"Game over",
+"Spiel vorbei",
+"Игра окончена",
+"対局終了",
+"对局结束"
+],
+"bước": [
+"steps",
+"Schritte",
+"шагов",
+"歩",
+"步"
+],
+"lượt": [
+"turns",
+"Züge",
+"ходов",
+"手",
+"回合"
+],
+"cổng": [
+"portal",
+"Tor",
+"портал",
+"ゲート",
+"传送门"
+],
+"nước": [
+"water",
+"Wasser",
+"вода",
+"水",
+"水"
+],
+"cát": [
+"sand",
+"Sand",
+"песок",
+"砂",
+"沙"
+],
+"leo đá": [
+"climb",
+"Klettern",
+"подъём",
+"登る",
+"攀岩"
+],
+"nhảy tường": [
+"wall hop",
+"Mauersprung",
+"прыжок",
+"壁越え",
+"跳墙"
+],
+"băng": [
+"ice",
+"Eis",
+"лёд",
+"氷",
+"冰"
+],
+"bẫy": [
+"trap",
+"Falle",
+"ловушка",
+"罠",
+"陷阱"
+],
+"Băng: giả định không trượt": [
+"Ice: assumed no sliding",
+"Eis: ohne Rutschen angenommen",
+"Лёд: без скольжения (допущение)",
+"氷：滑らない前提",
+"冰面：假定不滑行"
+],
+"dựng bản đồ": [
+"build map",
+"Karte bauen",
+"построение карты",
+"マップ構築",
+"构建地图"
+],
+"biên dịch shader": [
+"compile shaders",
+"Shader kompilieren",
+"компиляция шейдеров",
+"シェーダーコンパイル",
+"编译着色器"
+],
+"ván mới (tổng)": [
+"new game (total)",
+"neues Spiel (gesamt)",
+"новая игра (всего)",
+"新規対局（合計）",
+"新对局（总计）"
+],
+"đứng yên (không có gì chuyển động)": [
+"idle (nothing moving)",
+"Ruhe (nichts bewegt sich)",
+"простой (ничего не движется)",
+"待機中（動きなし）",
+"空闲（无动画）"
+],
+"Khung dài nhất": [
+"Longest frame",
+"Längstes Bild",
+"Самый долгий кадр",
+"最長フレーム",
+"最长帧"
+],
+"Lệnh vẽ": [
+"Draw calls",
+"Zeichenaufrufe",
+"Вызовы отрисовки",
+"描画コール",
+"绘制调用"
+],
+"Tam giác": [
+"Triangles",
+"Dreiecke",
+"Треугольники",
+"三角形",
+"三角形"
+],
+"Hình khối / ảnh": [
+"Meshes / textures",
+"Geometrien / Texturen",
+"Меши / текстуры",
+"ジオメトリ / テクスチャ",
+"几何体 / 纹理"
+],
+"Bộ nhớ JS": [
+"JS memory",
+"JS-Speicher",
+"Память JS",
+"JSメモリ",
+"JS 内存"
+],
+"Sự kiện chậm": [
+"Slow events",
+"Langsame Ereignisse",
+"Медленные события",
+"遅いイベント",
+"慢事件"
+],
+"Ván đấu": [
+"Match",
+"Partie",
+"Матч",
+"対局",
+"对局"
+],
+"Nước đi": [
+"Move",
+"Zug",
+"Ход",
+"手数",
+"步数"
+],
+"Tới lượt": [
+"To move",
+"Am Zug",
+"Ход за",
+"手番",
+"轮到"
+],
+"Tường đã đặt": [
+"Walls placed",
+"Gesetzte Wände",
+"Стен поставлено",
+"設置した壁",
+"已放置的墙"
+],
+"Camera": [
+"Camera",
+"Kamera",
+"Камера",
+"カメラ",
+"相机"
+],
+"Bám theo": [
+"Following",
+"Folgt",
+"Слежение",
+"追従",
+"跟随"
+],
+"Toàn cảnh": [
+"Overview",
+"Übersicht",
+"Обзор",
+"全景",
+"全景"
+],
+"Chủ đề": [
+"Theme",
+"Thema",
+"Тема",
+"テーマ",
+"主题"
+],
+"Cổ điển": [
+"Classic",
+"Klassisch",
+"Классика",
+"クラシック",
+"经典"
+],
+"Máy đấu máy": [
+"Bot vs bot",
+"Bot gegen Bot",
+"Бот против бота",
+"ボット対ボット",
+"机器对战"
+],
+"Đấu máy": [
+"Vs bot",
+"Gegen Bot",
+"Против бота",
+"ボット戦",
+"人机对战"
+],
+"Hai người": [
+"Two players",
+"Zwei Spieler",
+"Два игрока",
+"2人対戦",
+"双人"
+],
+"người": [
+"players",
+"Spieler",
+"игроков",
+"人",
+"人"
+],
+"Đồng cỏ": [
+"Meadow",
+"Wiese",
+"Луг",
+"草原",
+"草地"
+],
+"Thời gian mỗi khung": [
+"Frame time",
+"Bildzeit",
+"Время кадра",
+"フレーム時間",
+"帧耗时"
+],
+"Cuộc đua về đích": [
+"Race to goal",
+"Rennen zum Ziel",
+"Гонка к цели",
+"ゴールへのレース",
+"冲刺竞赛"
+],
+"offline": [
+"offline",
+"offline",
+"офлайн",
+"オフライン",
+"离线"
 ]
 };
 /* Tên bot: tiếng Việt giữ nguyên, ngôn ngữ khác hiện bản không dấu (tự sinh) */
