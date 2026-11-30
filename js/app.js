@@ -34,6 +34,7 @@ const App={
   /* Bước 1: đặt lại toàn bộ trạng thái ván (nhẹ) */
   newGameState(){
     clearTimeout(this.timer);
+    if(AIWorker.reset)AIWorker.reset();   /* ván mới: bỏ worker cũ (và yêu cầu mồ côi của ván trước), AI bắt đầu sạch */
     /* Chọn phe: cfg.swap thì bốc thăm ngẫu nhiên, người chơi có thể cầm Đen (máy đi trước) */
     const net=this.cfg.net,a=net?[null,null]:this.cfg.ai;   /* online: cfg.net={conn,you,snap}; phe do server bốc thăm nên không swap */
     S.ai=!net&&this.cfg.swap&&Math.random()<.5?[a[1],a[0]]:a.slice();
@@ -457,7 +458,11 @@ const App={
     const p=S.turn,tok=this.aiTok,ai=AIs.get(S.ai[p]);
     let a=ai.worker?await AIWorker.decide(ai.id,p):null;
     if(tok!==this.aiTok)return;                   /* trong lúc chờ đã đổi ván / tạm dừng / về menu */
-    if(!a)a=ai.decide(p);                         /* AI nhẹ, hoặc worker không dùng được: tính ngay trên luồng chính */
+    if(a&&ai.worker&&Perf.ai)Perf.ai(AIWorker.info.ms,true);   /* bảng F: thời gian nghĩ của AI nặng, chạy ở worker */
+    if(!a){                                       /* AI nhẹ, hoặc worker không dùng được: tính ngay trên luồng chính */
+      const t0=performance.now();a=ai.decide(p);
+      if(ai.worker&&Perf.ai)Perf.ai(performance.now()-t0,false);
+    }
     /* Lưới an toàn: chơi với máy ở client không có server làm trọng tài, nên AI nào trả tường bất hợp lệ (bịt kín đường về đích của một bên)
        cũng không được làm hỏng ván — bỏ tường đó, đi quân về phía đích thay vào. */
     if(a.wall&&!canWall(a.wall.o,a.wall.r,a.wall.c)){
@@ -575,7 +580,7 @@ const App={
       Menu.leaveRoom();Online.setLastRoom(null);S.net=null;
     }
     if(typeof BgAudio!=='undefined')BgAudio.stop();
-    Sfx.stopAll();Sfx.setBiome(null);UI.closeAsk();if(typeof Guide!=='undefined')Guide.close(true);Chat.reset();clearTimeout(this.timer);clearInterval(this.tick);this.aiTok++;S.event=null;UI.theme(null);if(typeof Weather!=='undefined')Weather.set(null);Menu.show('scHome');
+    Sfx.stopAll();Sfx.setBiome(null);UI.closeAsk();if(typeof Guide!=='undefined')Guide.close(true);Chat.reset();clearTimeout(this.timer);clearInterval(this.tick);this.aiTok++;if(AIWorker.reset)AIWorker.reset();S.event=null;UI.theme(null);if(typeof Weather!=='undefined')Weather.set(null);Menu.show('scHome');
   },
 
   /* ----- Phím tắt (dùng ev.code nên đúng cả khi bật bộ gõ tiếng Việt) -----

@@ -159,5 +159,7 @@ D5 = {
 "dựng bản đồ":("build map","Karte bauen","построение карты","マップ構築","构建地图"),
 "biên dịch shader":("compile shaders","Shader kompilieren","компиляция шейдеров","シェーダーコンパイル","编译着色器"),
 "ván mới (tổng)":("new game (total)","neues Spiel (gesamt)","новая игра (всего)","新規対局（合計）","新对局（总计）"),
-"KHUNG CHẬM":("SLOW FRAME","LANGSAMES BILD","МЕДЛЕННЫЙ КАДР","遅いフレーム","慢帧")
+"KHUNG CHẬM":("SLOW FRAME","LANGSAMES BILD","МЕДЛЕННЫЙ КАДР","遅いフレーム","慢帧"),
+"Mr. Biết nghĩ":("Mr. Biet think time","Mr. Biet Denkzeit","Mr. Biet: время хода","Mr. Biet 思考時間","Mr. Biet 思考时间"),
+"luồng chính":("main thread","Hauptthread","основной поток","メインスレッド","主线程")
 }

@@ -11,7 +11,7 @@
 const ROUTE_COLORS={mine:'#19e3ff',foe:'#ff4d5e'};
 const PERF_BIOME={mountain:'Núi',desert:'Sa mạc',forest:'Rừng',snow:'Tuyết',river:'Sông',meadow:'Đồng cỏ'};
 const Perf={
-  on:false,lite:false,sent:0,rtt:0,rttN:0,n:0,t0:0,cpu:0,fps:0,cpuAvg:0,last:0,sig:'',log:[],e:null,timer:0,html:['',''],seenRtt:0,
+  on:false,lite:false,sent:0,rtt:0,rttN:0,n:0,t0:0,cpu:0,fps:0,cpuAvg:0,last:0,sig:'',log:[],e:null,timer:0,html:['',''],seenRtt:0,aiInfo:null,
   cpuH:[],dtH:[],rttH:[],hist:[],histCol:{},HN:120,
   ref(){
     if(this.e)return this.e;
@@ -35,13 +35,18 @@ const Perf={
     this.toggle();
   },
   reset(){
-    this.sig='';this.hist=[];this.histCol={};this.cpuH=[];this.dtH=[];
+    this.sig='';this.hist=[];this.histCol={};this.cpuH=[];this.dtH=[];this.aiInfo=null;
     if(this.on)RouteView.clear();
   },
   /* Ghi thời gian một bước nặng (console + bảng F). slow=true: chỉ ghi khi bất thường (khung > 250ms) */
   note(what,ms,slow){
     this.log.push([what,ms.toFixed(0)+'ms']);if(this.log.length>5)this.log.shift();
     if(slow||ms>150)console.warn('[bloc] '+what+': '+ms.toFixed(0)+' ms');
+  },
+  /* Ghi lần nghĩ gần nhất của AI nặng (Mr. Biết): ms, và chạy ở worker (inWorker=true) hay luồng chính (false = dễ giật). Hiện ở bảng F. */
+  ai(ms,inWorker){
+    const a=this.aiInfo||(this.aiInfo={ms:0,w:true,main:0});
+    a.ms=ms;a.w=inWorker;if(!inWorker)a.main++;
   },
   /* Mỗi khung ĐÃ VẼ gọi một lần (cả Classic lẫn Rush). Chỉ ghi số liệu; vẽ chữ/biểu đồ do refresh() làm 2 lần/giây */
   tick(now,cpu){
@@ -100,6 +105,10 @@ const Perf={
     const off=typeof S!=='undefined'&&!S.net&&!this.rush();
     if(this.rtt)R.push({k:'Độ trễ mạng',v:this.b(this.rtt.toFixed(0)+' ms',this.cls(this.rtt,150,300))});
     else R.push({k:'Độ trễ mạng',v:this.m(off?'offline':'—')});
+    if(full&&this.aiInfo){
+      const a=this.aiInfo;
+      R.push({k:'Mr. Biết nghĩ',v:this.b(a.ms.toFixed(0)+' ms',a.w?'':'w')+this.m(a.w?'worker':T('luồng chính'))+(a.main?this.m(' ×'+a.main):'')});
+    }
     if(full&&this.log.length){
       R.push({s:'Sự kiện chậm'});
       for(const l of this.log)R.push({k:T(l[0]),v:this.b(l[1])});

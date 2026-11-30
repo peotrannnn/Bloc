@@ -3614,6 +3614,20 @@ const I18N_DATA={
 "新規対局（合計）",
 "新对局（总计）"
 ],
+"Mr. Biết nghĩ": [
+"Mr. Biet think time",
+"Mr. Biet Denkzeit",
+"Mr. Biet: время хода",
+"Mr. Biet 思考時間",
+"Mr. Biet 思考时间"
+],
+"luồng chính": [
+"main thread",
+"Hauptthread",
+"основной поток",
+"メインスレッド",
+"主线程"
+],
 "đứng yên (không có gì chuyển động)": [
 "idle (nothing moving)",
 "Ruhe (nichts bewegt sich)",

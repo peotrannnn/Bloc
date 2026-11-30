@@ -189,6 +189,7 @@ const CFG={
   AI:{
     biet:{                                      /* Mr. Biết: boss tìm kiếm sâu + đọc đối thủ + chọn nước mềm cho khó đoán */
       depth:8,nodes:30000,ms:500,msMain:160,    /* trần tìm kiếm: độ sâu tối đa, số nút, thời gian (ms) mỗi nước; msMain = trần khi buộc phải chạy ở luồng chính (không có Worker) */
+      msLow:300,lowCores:4,                     /* máy có <= lowCores nhân (navigator.hardwareConcurrency) thì trần thời gian mỗi nước là msLow thay vì ms (đặt msLow:0 để tắt) */
       topRoot:12,top:6,top2:4,                  /* số tường thử ở gốc / nút trong (còn >= 3 nước) / nút gần lá */
       wallA:4,wallR:.85,tempo:.5,             /* tường dư thứ k đáng A*R^(k-1) bước đi (R<1: càng nhiều càng rẻ), lợi thế người có lượt */
       jitter:.12,                               /* mỗi ván giá trị tường lệch ngẫu nhiên ± chừng này (tỉ lệ) */
