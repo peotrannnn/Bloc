@@ -118,7 +118,7 @@ const UI={
     if(S.over){
       if(S.draw)return[tg('warn','Hòa'),S.ply+' nước'];
       if(allAI())return[tg('good','Chúc mừng!'),nm+' thắng'];
-      return[isAI(S.turn)?tg('bad','Máy thắng'):tg('good','Bạn thắng!')];
+      return[isAI(S.turn)?tg('bad','Máy thắng'):tg('good','Bạn thắng!')].concat(S.skinNew&&S.skinNew.length?[tg('good',T('Mở khóa skin mới')+': '+S.skinNew.map(id=>{const k=PSkin.list.find(x=>x.id===id);return k?T(k.name):id;}).join(', '))]:[]);   /* thắng máy mở khóa skin: thẻ xanh lá ngay trên dòng trạng thái */
     }
     if(allAI())return['Nước '+(S.ply+1),nm,AIs.get(S.ai[S.turn]).name].concat(S.paused?[tg('warn','Tạm dừng')]:[]);
     if(isAI(S.turn))return[tg('info','Máy đang nghĩ…')];

@@ -2,8 +2,8 @@
 /* [MENU] Menu chính: mỗi màn hình là một "cửa sổ" riêng (tên ở thanh tiêu đề, nút X để quay về menu chính). Danh sách AI lấy từ AIs (ai/registry.js),
    nên thêm AI mới là menu tự cập nhật. Menu chỉ thu thập lựa chọn rồi gọi App.start(cfg). */
 const Menu={
-  screens:['scBoot','scHome','scPve','scEve','scOnline','scQuick','scWait','scRush'],
-  titles:{scBoot:'Bloc',scHome:'Bloc - menu',scQuick:'Bloc - Ghép nhanh',scPve:'Bloc - Chơi với máy',scEve:'Bloc - Cá cược',scOnline:'Bloc - Chơi online',scWait:'Bloc - Phòng chờ',scRush:'Bloc - Rush'},   /* tên cửa sổ theo màn hình */
+  screens:['scBoot','scHome','scSkin','scPve','scEve','scOnline','scQuick','scWait','scRush'],
+  titles:{scBoot:'Bloc',scHome:'Bloc - menu',scSkin:'Bloc - Skin',scQuick:'Bloc - Ghép nhanh',scPve:'Bloc - Chơi với máy',scEve:'Bloc - Cá cược',scOnline:'Bloc - Chơi online',scWait:'Bloc - Phòng chờ',scRush:'Bloc - Rush'},   /* tên cửa sổ theo màn hình */
   pveId:null,   /* AI đang chọn làm đối thủ ở chế độ đấu với máy */
   /* Bản đồ của chế độ Hỗn Loạn (khóa trùng với server/src/codes.js BIOMES; 'random' = server bốc ngẫu nhiên mỗi ván) */
   biomeNames:{random:'Ngẫu nhiên',balanced:'Cân bằng',forest:'Rừng',mountain:'Núi',snow:'Tuyết',river:'Sông',desert:'Sa mạc'},
@@ -31,6 +31,8 @@ const Menu={
     for(const k in this.biomeNames)$('qBiome').add(new Option(k==='random'?'Ngẫu nhiên (server bốc)':this.biomeNames[k],k));
     $('qBiome').add(new Option('Tất cả','all'),0);
     $('mRename').onclick=()=>this.rename();
+    $('mSkin').onclick=()=>{PSkinUI.paint();this.show('scSkin');};
+    $('skDone').onclick=()=>this.show('scHome');
     this.boot();
     $('onCode').onkeydown=e=>{if(e.key==='Enter')this.joinByCode();};
     $('waitCopy').onclick=()=>{
@@ -224,7 +226,7 @@ const Menu={
     if((t==='started'||t==='state')&&!this.started){           /* started: ván mới; state: vào lại ván đang chơi (tải lại trang / bấm "Vào lại phòng") */
       this.started=true;
       this.conn.autoReconnect(true);Online.setLastRoom(this.conn.code);
-      App.start({net:{conn:this.conn,you:m.you,oppName:m.opp||'',snap:m.snapshot,turnLeft:m.turnLeft,state:t==='state'?m:null,mode:this.mode,map:m.map||null},delay:0,analysis:{on:false,lock:true}});   /* online: tắt và khóa đánh giá */
+      App.start({net:{conn:this.conn,you:m.you,oppName:m.opp||'',oppSkin:m.oppSkin||'',snap:m.snapshot,turnLeft:m.turnLeft,state:t==='state'?m:null,mode:this.mode,map:m.map||null},delay:0,analysis:{on:false,lock:true}});   /* online: tắt và khóa đánh giá */
       return;
     }
     if(!this.started){

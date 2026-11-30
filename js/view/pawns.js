@@ -62,11 +62,11 @@ const Pawns={
       const mat=new THREE.MeshStandardMaterial(matOpts),bodyMat=new THREE.MeshStandardMaterial(matOpts);
       const tex=this.faceTex(pc.faceBg,pc.faceFg);
       if(pc.glow){bodyMat.emissive.setHex(0xffffff);bodyMat.emissiveMap=tex;}else bodyMat.map=tex;
-      const m=new THREE.Group(),legs=[];
+      const m=new THREE.Group(),legs=[],ears=[];
       const body=new THREE.Mesh(bg,bodyMat);body.position.y=-cy+.5;m.add(body);
       for(const d of[-1,1]){
         const ear=new THREE.Mesh(earG,mat);
-        ear.rotation.x=Math.PI/3;ear.position.set(d*.16,.5+H+R-cy,.1);m.add(ear);
+        ear.rotation.x=Math.PI/3;ear.position.set(d*.16,.5+H+R-cy,.1);m.add(ear);ears.push(ear);
         const leg=new THREE.Mesh(legG,mat),pv=new THREE.Group();
         leg.position.y=-.175;pv.add(leg);pv.position.set(d*.18,-cy+.5,0);m.add(pv);legs.push(pv);
       }
@@ -77,7 +77,7 @@ const Pawns={
       const g=new THREE.Group();g.add(sk);
       const y0=i===0?Math.PI:0;g.rotation.y=y0;   /* hai bên quay mặt về nhau (mặt nằm ở phía +z) */
       scene.add(g);
-      return{g,sk,fl,legs,y0,sink:0,sv:0,sq:.2,r:-1,c:-1,t:1,yaw:y0,tyaw:y0,
+      return{g,sk,fl,legs,m,ears,skin:null,y0,sink:0,sv:0,sq:.2,r:-1,c:-1,t:1,yaw:y0,tyaw:y0,
         fx:0,fy:0,fz:0,dx:0,dz:0,px:0,pz:0,lat:0,dur:.8,cyc:1.5,ez:1,sway:0,roll:0,air:1,fyaw:0,jump:false,flips:1,an:null,hide:false,fire:null,shown:true,gk:1,win:false,cel:null,q:[],lr:-1,lc:-1};   /* q = hàng chờ các ô sẽ đi tới; lr,lc = ô mới nhất đã thấy trong S.pl */
     });
   },
@@ -104,6 +104,14 @@ const Pawns={
     return R.stepInfo(S,r1,c1,r2,c2);
   },
 
+  /* SKIN quân (chỉ trang trí): gắn skin `id` (PawnSkins) vào quân i; id rỗng/không hợp lệ = quân gốc. Gọi lúc dựng ván (trong màn loading, trước Stage.prewarm)
+     vì đèn cảnh sát thêm PointLight → đổi số đèn làm three.js biên dịch lại shader (giật) nếu làm giữa ván. */
+  setSkin(i,id){
+    const s=this.list&&this.list[i];if(!s)return;
+    if(s.skin&&s.skin.id===id)return;
+    if(s.skin){try{s.skin.dispose();}catch(e){}s.skin=null;}
+    if(id&&typeof PawnSkins!=='undefined'){try{s.skin=PawnSkins.apply(id,{m:s.m,legs:s.legs,ears:s.ears},{lights:true});}catch(e){s.skin=null;}}
+  },
   /* Đặt lại hai quân về ô xuất phát (ván mới) */
   reset(){for(let i=0;i<2;i++)this.place(i);},
   /* Đặt quân i đứng yên ngay tại S.pl[i], bỏ hàng chờ (ván mới, dựng lại ván, hoặc quân vừa lộ ra từ trong cỏ). Quân bị cỏ che (S.hid) thì ẩn mesh. */
@@ -519,6 +527,7 @@ const Pawns={
     this.syncWater();
     for(let i=0;i<2;i++){
       const s=this.list[i],p=S.pl[i];
+      if(s.skin){s.skin.update(performance.now()/1000);if(s.skin.animated&&s.g.visible)busy=true;}   /* skin có hiệu ứng (đèn, chong chóng...) cần vẽ liên tục */
       if(!s.an&&!s.q.length&&s.t>=1&&s.shown===!!(S.hid&&S.hid[i]))s.shown=!S.hid[i];   /* không có hoạt ảnh nào lo: bám theo S.hid (vd dựng lại ván) */
       const vis=s.shown&&!s.hide;if(s.g.visible!==vis){s.g.visible=vis;busy=true;}   /* quân bị cỏ che (Hỗn Loạn): ẩn; S.pl[i] khi đó là vị trí thấy lần cuối nên không có hoạt ảnh */
       /* Nước mới vào hàng chờ; chỉ bắt đầu đi khi nước trước ĐÃ ĐÁP XUỐNG XONG (không cắt ngang giữa lúc đang nhảy/lộn) */

@@ -30,6 +30,7 @@ import MapGen from '../../js/mapgen.js';
 import BlockerPlan from '../../js/blocker-plan.js';
 import BlockerPick from '../../js/blocker-pick.js';
 import {cleanName} from './names.js';
+import {cleanSkin} from './skins.js';
 import {makeChatGuard,makeFlood} from './chat.js';
 
 const RS_BY={classic:Core.ruleset('classic'),chaos:Core.ruleset('chaos')};
@@ -41,7 +42,7 @@ const GRACE_MS=45e3;   /* thời gian giữ ghế khi một người rớt mạn
 const TOKEN=/^[A-Za-z0-9_-]{16,64}$/;
 const BLOCKER_PAUSE_MS=10e3;   /* người chặn đường vào/ra thì cả hai bên đứng chờ vài giây: cộng bù cho bên đang tới lượt để không mất giờ oan */
 
-const fresh=()=>({created:false,mode:null,biome:null,map:null,bplan:null,visibility:null,code:null,slots:[null,null],names:['',''],side:[null,null],started:false,over:false,reason:null,snap:null,log:[],away:[0,0],expireAt:0,turnEnds:0,rematch:[false,false]});
+const fresh=()=>({created:false,mode:null,biome:null,map:null,bplan:null,visibility:null,code:null,slots:[null,null],names:['',''],skins:['',''],side:[null,null],started:false,over:false,reason:null,snap:null,log:[],away:[0,0],expireAt:0,turnEnds:0,rematch:[false,false]});
 
 export class RoomLogic{
   constructor(io,opts){this.io=io;this.rand=(opts&&opts.rand)||Math.random;this.grace=(opts&&opts.grace)||GRACE_MS;this.turn=(opts&&opts.turn)||TURN_MS;this.g=null;this.st=null;
@@ -75,7 +76,7 @@ export class RoomLogic{
   async ensure(){
     if(this.g)return;
     this.g=(await this.io.load())||fresh();
-    const g=this.g;if(!g.log)g.log=[];if(!g.away)g.away=[0,0];if(!g.expireAt)g.expireAt=0;if(!g.turnEnds)g.turnEnds=0;if(!g.rematch)g.rematch=[false,false];if(!g.names)g.names=['',''];   /* bản ghi cũ (trước Giai đoạn 5 / trước tên người chơi) */
+    const g=this.g;if(!g.log)g.log=[];if(!g.away)g.away=[0,0];if(!g.expireAt)g.expireAt=0;if(!g.turnEnds)g.turnEnds=0;if(!g.rematch)g.rematch=[false,false];if(!g.names)g.names=['',''];if(!g.skins)g.skins=['',''];   /* bản ghi cũ (trước Giai đoạn 5 / trước tên người chơi) */
     this.st=this.g.snap?this.rk().fromSnapshot(this.g.snap):null;
     if(g.mode==='chaos'&&this.st&&!g.bplan)g.bplan=BlockerPlan.init(this.rs().blockerPlan,this.rand,this.st.ply);   /* bản ghi cũ (trước khi có người chặn đường) */
   }
@@ -141,14 +142,15 @@ export class RoomLogic{
     }
     const nm=cleanName(m.name),named=!!nm&&g.names[slot]!==nm;   /* tên hiển thị: gửi trong hello, server làm sạch; nối lại với tên mới thì cập nhật */
     if(named)g.names[slot]=nm;
+    const sk=cleanSkin(m.skin),skinned=g.skins[slot]!==sk;g.skins[slot]=sk;   /* skin quân: chỉ trang trí, sai/thiếu thì rỗng */
     this.io.setSeat(conn,slot);
     for(const old of this.bySlot(slot,conn)){                  /* cùng token mở kết nối mới (tab khác/nối lại): kết nối cũ nhường chỗ */
       this.send(old,{t:'replaced'});this.io.close(old,4000,'replaced');
     }
     const players=g.slots.filter(Boolean).length;
-    this.send(conn,{t:'welcome',v:Core.PROTO,slot,started:g.started,players,mode:g.mode,visibility:g.visibility,opp:g.names[1-slot]||'',...(g.mode==='chaos'?{biome:g.biome}:{})});
+    this.send(conn,{t:'welcome',v:Core.PROTO,slot,started:g.started,players,mode:g.mode,visibility:g.visibility,opp:g.names[1-slot]||'',oppSkin:g.skins[1-slot]||'',...(g.mode==='chaos'?{biome:g.biome}:{})});
     if(joined){await this.persist();if(players===1)await this.expire(ALARM_WAITING);}
-    else if(named)await this.persist();
+    else if(named||skinned)await this.persist();
     if(g.away[slot]){g.away[slot]=0;await this.schedule();}      /* người rớt mạng đã nối lại kịp: hủy hạn xử thua */
     if(!g.started&&players===1)await this.lobby('add');          /* chủ phòng vào/nối lại: phòng công khai hiện trong danh sách chờ */
 
@@ -168,11 +170,11 @@ export class RoomLogic{
   /* Báo cho cả hai: ván bắt đầu (kèm phe của từng người) và ai đang online */
   announce(){
     const g=this.g,RS=this.rs(),turnLeft=this.turnLeft();
-    for(const c of this.io.conns()){const s=this.io.getSeat(c);if(s>=0)this.send(c,{t:'started',ruleset:{id:RS.id,N:RS.N,walls:RS.walls},you:g.side[s],opp:g.names[1-s]||'',snapshot:this.viewSnap(s),turnLeft,...(g.map?{map:g.map}:{})});}
+    for(const c of this.io.conns()){const s=this.io.getSeat(c);if(s>=0)this.send(c,{t:'started',ruleset:{id:RS.id,N:RS.N,walls:RS.walls},you:g.side[s],opp:g.names[1-s]||'',oppSkin:g.skins[1-s]||'',snapshot:this.viewSnap(s),turnLeft,...(g.map?{map:g.map}:{})});}
     for(const c of this.io.conns()){const s=this.io.getSeat(c);if(s>=0)this.send(c,{t:'opponentStatus',online:this.bySlot(1-s).length>0});}
   }
 
-  sendState(conn,slot){this.send(conn,{t:'state',you:this.g.side[slot],opp:this.g.names[1-slot]||'',snapshot:this.viewSnap(slot),...(this.g.map?{map:this.g.map}:{}),over:this.st.over,winner:this.st.winner,reason:this.g.reason,log:this.logFor(),turnLeft:this.turnLeft(),rematch:{me:this.g.rematch[slot],opp:this.g.rematch[1-slot]}});}
+  sendState(conn,slot){this.send(conn,{t:'state',you:this.g.side[slot],opp:this.g.names[1-slot]||'',oppSkin:this.g.skins[1-slot]||'',snapshot:this.viewSnap(slot),...(this.g.map?{map:this.g.map}:{}),over:this.st.over,winner:this.st.winner,reason:this.g.reason,log:this.logFor(),turnLeft:this.turnLeft(),rematch:{me:this.g.rematch[slot],opp:this.g.rematch[1-slot]}});}
   /* Chat trong ván (chỉ khi đã đủ hai người): làm sạch + chống spam (chat.js), rồi phát cho CẢ HAI (kể cả người gửi, để thứ tự giống nhau).
      Không lưu gì. Tin: chat{by:phe 0/1, name, text, id}. Bị từ chối: chatRejected{reason:'rate'|'dup'|'muted', wait?(ms)}. */
   chat(conn,m){

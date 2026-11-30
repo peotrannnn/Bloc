@@ -12,6 +12,7 @@
 import Core from '../../js/core.js';
 import RushCore from '../../js/rush-core.js';
 import {cleanName} from './names.js';
+import {cleanSkin} from './skins.js';
 import {makeChatGuard} from './chat.js';
 
 const MAX_MSG=2048,TOKEN=/^[A-Za-z0-9_-]{16,64}$/;
@@ -19,7 +20,7 @@ const ALARM_WAITING=60*60e3,ALARM_PLAYING=6*60*60e3,ALARM_OVER=30*60e3;
 const TURN_MS=90e3,GRACE_MS=45e3;
 const NCOL=RushCore.PALETTE.length;
 
-const fresh=()=>({created:false,mode:'rush',visibility:null,code:null,biome:null,slots:[null,null,null,null],names:['','','',''],colors:[-1,-1,-1,-1],ready:[false,false,false,false],
+const fresh=()=>({created:false,mode:'rush',visibility:null,code:null,biome:null,slots:[null,null,null,null],names:['','','',''],skins:['','','',''],colors:[-1,-1,-1,-1],ready:[false,false,false,false],
   away:[0,0,0,0],started:false,over:false,st:null,seatOf:[-1,-1,-1,-1],reason:null,last:null,expireAt:0,turnEnds:0});
 
 export class RushLogic{
@@ -60,7 +61,7 @@ export class RushLogic{
   snapSt(){const s=this.g.st;return{n:s.n,order:s.order,turn:s.turn,pl:s.pl,wl:s.wl,walls:s.walls,ply:s.ply,over:s.over,winner:s.winner,out:s.out};}
   gameMsgFor(slot){
     const g=this.g;
-    return{t:'rgame',st:this.snapSt(),seatOf:g.seatOf,names:g.names,colors:g.colors,you:g.seatOf[slot],slot,
+    return{t:'rgame',st:this.snapSt(),seatOf:g.seatOf,names:g.names,skins:g.skins||['','','',''],colors:g.colors,you:g.seatOf[slot],slot,
       turnLeft:g.st.over?0:Math.max(0,g.turnEnds-Date.now()),last:g.last,reason:g.reason};
   }
   broadcastGame(){for(const c of this.io.conns()){const me=this.io.getSeat(c);if(me>=0)this.send(c,this.gameMsgFor(me));}}
@@ -114,6 +115,7 @@ export class RushLogic{
     for(const c of this.bySlot(slot)){if(c!==ws){this.send(c,{t:'replaced'});this.io.close(c,4000,'replaced');}}   /* cùng token mở nơi khác: kết nối cũ nhường chỗ */
     this.io.setSeat(ws,slot);
     g.names[slot]=cleanName(m.name)||('Khách'+(slot+1));
+    if(!g.skins)g.skins=['','','',''];g.skins[slot]=cleanSkin(m.skin);
     g.away[slot]=0;this.touch();
     await this.save();
     this.send(ws,{t:'welcome',slot,started:g.started,players:this.count(),mode:'rush',visibility:g.visibility,v:Core.PROTO,opp:''});
@@ -192,7 +194,7 @@ export class RushLogic{
     const g=this.g;
     if(!g.started||!g.over)return;
     g.started=false;g.over=false;g.st=null;g.seatOf=[-1,-1,-1,-1];g.reason=null;g.last=null;g.ready=[false,false,false,false];g.turnEnds=0;
-    for(let i=0;i<4;i++)if(g.slots[i]&&!this.online(i)){g.slots[i]=null;g.names[i]='';g.colors[i]=-1;}
+    for(let i=0;i<4;i++)if(g.slots[i]&&!this.online(i)){g.slots[i]=null;g.names[i]='';if(g.skins)g.skins[i]='';g.colors[i]=-1;}
     this.touch();await this.save();this.broadcastLobby();await this.lobbySync();await this.schedule();
   }
 
@@ -202,7 +204,7 @@ export class RushLogic{
     if(!g.created||slot<0||!g.slots[slot])return;
     if(this.online(slot,ws))return;   /* còn kết nối khác của cùng người */
     if(!g.started){                                                   /* phòng chờ: rời là nhả chỗ ngay */
-      g.slots[slot]=null;g.names[slot]='';g.colors[slot]=-1;g.ready[slot]=false;
+      g.slots[slot]=null;g.names[slot]='';if(g.skins)g.skins[slot]='';g.colors[slot]=-1;g.ready[slot]=false;
       if(this.count()===0)g.expireAt=Date.now()+10*60e3;              /* phòng trống: dọn sớm */
       await this.save();this.broadcastLobby(ws);await this.lobbySync();await this.schedule();return;
     }

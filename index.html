@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/guide.css?v=2">
 <link rel="stylesheet" href="css/chat.css">
 <link rel="stylesheet" href="css/rush.css">
+<link rel="stylesheet" href="css/pskin.css">
 <link rel="stylesheet" href="css/perf.css">
 </head>
 <body>
@@ -102,8 +103,17 @@
     <button class="big" id="mOnline" data-tn="Chơi online" data-tip="Đấu với mấy khứa trên mạng.">Chơi online</button>
     <button class="big p" id="mPve" data-tn="Chơi với máy" data-tip="Đấu với máy.">Chơi với máy</button>
     <button class="big" id="mEve" data-tn="Cá độ" data-tip="AI vs AI: chọn mô hình cho Trắng & Đen rồi ngồi coi.">Cá cược</button>
+    <button class="big" id="mSkin" data-tn="Skin" data-tip="Chọn skin cho quân cờ (dùng khi chơi online và đấu với máy).">Skin</button>
     <button class="big" id="mSet" data-tn="Cài đặt" data-tip="Chỉnh âm lượng và âm thanh.">Cài đặt</button>
     <button class="lnk" id="mRename" data-tn="Đổi tên" data-tip="Đổi tên hiển thị của bạn.">đổi tên</button>
+  </section>
+
+  <!-- Chọn skin quân cờ: mở từ nút Skin ở menu chính -->
+  <section class="scr" id="scSkin" hidden>
+    <div class="sub">Chọn skin quân cờ</div>
+    <div class="opts" id="skGrid" role="radiogroup" aria-label="Skin"></div>
+    <div class="sub" id="skNote" role="status" aria-live="polite"></div>
+    <button class="big p" id="skDone">Xong</button>
   </section>
 
   <!-- Đấu với máy: chọn đối thủ -->
@@ -220,6 +230,7 @@ Rush: Chế độ chơi lên tới 4 người.">Chế độ
 <script src="js/settings.js"></script>
 <script src="js/loading.js"></script>
 <script src="js/loader.js"></script>
+<script src="js/pskin.js"></script>
 <script src="js/online-client.js"></script>
 <script src="js/state.js"></script>
 <script src="js/core.js"></script>
@@ -265,6 +276,8 @@ Rush: Chế độ chơi lên tới 4 người.">Chế độ
 <script src="js/rush-core.js"></script>
 <script src="js/view/rush3d.js"></script>
 <script src="js/rush.js"></script>
+<script src="js/view/pawn-skins.js"></script>
+<script src="js/pskin-ui.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/menu-fx.js"></script>
 <script src="js/input.js"></script>

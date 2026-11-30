@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skin quân cờ - xem thử 3D</title>
+<style>
+html,body{margin:0;height:100%;background:#15171c;color:#e6e6e6;font:13px system-ui,sans-serif;overflow:hidden}
+#host{position:absolute;inset:0}
+#host canvas{display:block;width:100%;height:100%;touch-action:none}
+#bar{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:9px;width:270px;max-height:calc(100% - 20px);overflow:auto;background:rgba(20,22,28,.86);border:1px solid #333845;border-radius:10px;padding:10px 12px}
+#bar h1{font-size:14px;margin:0 0 2px}
+#bar label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{background:#2c3140;color:#e6e6e6;border:1px solid #444a5b;border-radius:6px;padding:5px 9px;font:inherit;cursor:pointer}
+button:hover{background:#383e52}
+button.on{background:#3f6fd1;border-color:#5b8cf0}
+.sw{width:24px;height:24px;border-radius:50%;padding:0;border:2px solid #444a5b}
+.sw.on{border-color:#fff}
+small{color:#9aa0ac;line-height:1.45}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,0);text-align:center;pointer-events:auto;cursor:pointer;background:rgba(20,22,28,.78);border:1px solid #333845;border-radius:8px;padding:3px 8px;white-space:nowrap;font-size:12px}
+.lb:hover{border-color:#5b8cf0}
+.lb i{display:block;font-style:normal;color:#9aa0ac;font-size:10.5px}
+#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px}
+</style></head><body>
+<div id="host"></div>
+<div id="labels"></div>
+<div id="msg">Không tải được three.js từ cdnjs.cloudflare.com (cần mạng).</div>
+<div id="bar">
+  <h1>Skin quân cờ — xem thử</h1>
+  <small>Kéo chuột để xoay, lăn chuột để zoom. Bấm tên dưới mỗi quân để xem cận.</small>
+  <div>Màu thân quân<div class="row" id="sws" style="margin-top:5px"></div></div>
+  <label><input type="checkbox" id="walk"> Đi bộ (chân đung đưa, nhún)</label>
+  <label><input type="checkbox" id="spin"> Quân tự xoay</label>
+  <label><input type="checkbox" id="lights" checked> Đèn cảnh sát chiếu sáng bàn (PointLight)</label>
+  <div class="row"><button id="all">Xem tất cả</button><button id="front">Nhìn trước</button><button id="back">Nhìn sau</button></div>
+  <small id="desc"></small>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="document.getElementById('msg').style.display='flex'"></script>
+<script src="../js/view/pawn-skins.js"></script>
+<script>
+'use strict';
+if(typeof THREE==='undefined')throw new Error('no three');
+/* ---- quân cờ: dựng Y HỆT Pawns.build (js/view/pawns.js) nhưng không phụ thuộc game ---- */
+const CP={R:.4,H:.5,scale:.55,pivot:.44,roughness:.8},TAU=Math.PI*2;
+function bodyGeo(){
+  const {R,H}=CP,pts=[new THREE.Vector2(0,0),new THREE.Vector2(R*.7,0)];
+  for(let i=0;i<=12;i++){const a=i/12*Math.PI/2;pts.push(new THREE.Vector2(R*.7+Math.sin(a)*R*.3,(1-Math.cos(a))*.08));}
+  pts.push(new THREE.Vector2(R,H));
+  for(let i=0;i<=16;i++){const a=i/16*Math.PI/2;pts.push(new THREE.Vector2(Math.cos(a)*R,H+Math.sin(a)*R));}
+  const g=new THREE.LatheGeometry(pts,64);g.scale(1,1,.6);g.computeVertexNormals();g.computeBoundingBox();return g;
+}
+function faceTex(bg,fg){
+  const S2=512,cv=document.createElement('canvas');cv.width=cv.height=S2;
+  const g=cv.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,S2,S2);g.fillStyle=g.strokeStyle=fg;g.lineWidth=6;g.lineCap='round';
+  for(const x of[.91*S2,-.09*S2]){
+    g.save();g.translate(x,(1-.77)*S2);g.scale(.18*S2/256,.34*S2/256);
+    g.beginPath();g.arc(90,120,12,0,TAU);g.fill();g.beginPath();g.arc(166,120,12,0,TAU);g.fill();
+    g.beginPath();g.arc(128,155,24,Math.PI*.25,Math.PI*.75);g.stroke();g.restore();
+  }
+  return new THREE.CanvasTexture(cv);
+}
+const BG=bodyGeo(),CY=(BG.boundingBox.max.y+BG.boundingBox.min.y)/2;
+function makePawn(){
+  const o={roughness:CP.roughness,metalness:.001},mat=new THREE.MeshStandardMaterial(o),bodyMat=new THREE.MeshStandardMaterial(o);
+  const m=new THREE.Group(),legs=[],ears=[];
+  const body=new THREE.Mesh(BG,bodyMat);body.position.y=-CY+.5;m.add(body);
+  const earG=new THREE.ConeGeometry(.08,.12,3),legG=new THREE.CylinderGeometry(.025,.025,.35,16);
+  for(const d of[-1,1]){
+    const ear=new THREE.Mesh(earG,mat);ear.rotation.x=Math.PI/3;ear.position.set(d*.16,.5+CP.H+CP.R-CY,.1);m.add(ear);ears.push(ear);
+    const leg=new THREE.Mesh(legG,mat),pv=new THREE.Group();leg.position.y=-.175;pv.add(leg);pv.position.set(d*.18,-CY+.5,0);m.add(pv);legs.push(pv);
+  }
+  m.traverse(x=>{if(x.isMesh)x.castShadow=true;});
+  m.scale.setScalar(CP.scale);m.position.y=.3*CP.scale-CP.pivot;
+  const fl=new THREE.Group();fl.position.y=CP.pivot;fl.add(m);
+  const g=new THREE.Group();g.add(fl);
+  return{g,fl,m,legs,ears,mat,bodyMat,skin:null,x:0};
+}
+function setColor(p,hex){   /* màu tối → mặt trắng phát sáng (như quân Đen), màu sáng → mặt đen */
+  const c=new THREE.Color(hex),dark=(c.r*299+c.g*587+c.b*114)/1000*255<160,tex=dark?faceTex('#000','#fff'):faceTex('#fff','#16161b');
+  p.mat.color.copy(c);p.bodyMat.color.copy(c);
+  if(dark){p.bodyMat.map=null;p.bodyMat.emissive.setHex(0xffffff);p.bodyMat.emissiveMap=tex;}
+  else{p.bodyMat.map=tex;p.bodyMat.emissive.setHex(0);p.bodyMat.emissiveMap=null;}
+  p.bodyMat.needsUpdate=true;
+}
+
+/* ---- cảnh ---- */
+const host=document.getElementById('host'),ren=new THREE.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.setClearColor(0x15171c);host.appendChild(ren.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a6b4a,.62));
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;
+Object.assign(sun.shadow.camera,{left:-9,right:9,top:7,bottom:-7,near:1,far:32});sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
+const N=1+PawnSkins.list.length,PITCH=1.2,COLS=Math.ceil(N/2),ROWS=Math.ceil(N/COLS),RZ=1.55;   /* nhiều skin thì xếp 2 hàng */
+const bd=document.createElement('canvas');bd.width=1024;bd.height=256;
+{const g=bd.getContext('2d');g.fillStyle='#d9b27a';g.fillRect(0,0,1024,256);
+ for(let i=0;i<COLS;i++){g.fillStyle=i%2?'#d3ab72':'#dcb67f';g.fillRect(i*1024/COLS,0,1024/COLS,256);}
+ g.strokeStyle='rgba(60,35,15,.45)';g.lineWidth=2;for(let i=0;i<=COLS;i++){g.beginPath();g.moveTo(i*1024/COLS,0);g.lineTo(i*1024/COLS,256);g.stroke();}}
+const board=new THREE.Mesh(new THREE.BoxGeometry(COLS*PITCH,.3,ROWS*RZ+.3),[0,1,2,3,4,5].map((_,i)=>new THREE.MeshStandardMaterial(i===2?{map:new THREE.CanvasTexture(bd),roughness:.8}:{color:0x2e1c10,roughness:.8})));
+board.position.y=-.15;board.receiveShadow=true;scene.add(board);
+
+const pawns=[],names=['Mặc định'].concat(PawnSkins.list.map(s=>s.name)),descs=['Quân cờ gốc (không skin)'].concat(PawnSkins.list.map(s=>s.desc));
+for(let i=0;i<N;i++){
+  const p=makePawn();p.x=(i%COLS-(COLS-1)/2)*PITCH;p.z=(Math.floor(i/COLS)-(ROWS-1)/2)*RZ;p.g.position.set(p.x,0,p.z);scene.add(p.g);setColor(p,'#e9e5db');
+  if(i>0)p.skin=PawnSkins.apply(PawnSkins.list[i-1].id,{m:p.m,legs:p.legs,ears:p.ears},{lights:true});
+  pawns.push(p);
+}
+
+/* ---- giao diện ---- */
+const PAL=[['Trắng','#e9e5db'],['Hồng','#ffb3c7'],['Đào','#ffc9a8'],['Vàng','#fff0a8'],['Chanh','#d9f2a6'],['Bạc hà','#a8f0d1'],['Lam','#a9dcff'],['Tím','#d3bcff'],['Xám','#c9ccd4'],['Đen','#1b1b21']];
+const sws=document.getElementById('sws');
+PAL.forEach(([n,h],i)=>{const b=document.createElement('button');b.className='sw'+(i?'':' on');b.style.background=h;b.title=n;
+  b.onclick=()=>{for(const x of sws.children)x.classList.remove('on');b.classList.add('on');for(const p of pawns)setColor(p,h);};sws.appendChild(b);});
+const $=id=>document.getElementById(id),lab=$('labels'),labs=[];
+const desc=$('desc');
+let focus=-1;
+const goal={az:0,el:.55,dist:9.8,tx:0,tz:0,ty:.3},cur=Object.assign({},goal);
+function focusOn(i){focus=i;desc.textContent=i<0?'':names[i]+' — '+descs[i];
+  if(i<0){goal.tx=0;goal.tz=0;goal.dist=Math.max(7,COLS*PITCH*.62/Math.tan(cam.fov*Math.PI/360)/Math.min(1.7,cam.aspect)*1.05);}
+  else{goal.tx=pawns[i].x;goal.tz=pawns[i].z;goal.dist=2.6;}}
+pawns.forEach((p,i)=>{const d=document.createElement('div');d.className='lb';d.innerHTML=names[i]+(p.skin?'':'<i>gốc</i>');d.onclick=()=>focusOn(i);lab.appendChild(d);labs.push(d);});
+$('all').onclick=()=>{goal.az=0;goal.el=.55;focusOn(-1);};
+$('front').onclick=()=>{goal.az=0;};$('back').onclick=()=>{goal.az=Math.PI;};
+$('lights').onchange=e=>{for(const p of pawns)if(p.skin)p.skin.setLights(e.target.checked);};
+/* orbit tự viết (three r128 bản min không kèm OrbitControls) */
+let drag=null;
+ren.domElement.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];ren.domElement.setPointerCapture(e.pointerId);});
+ren.domElement.addEventListener('pointerup',()=>{drag=null;});
+ren.domElement.addEventListener('pointermove',e=>{if(!drag)return;goal.az-=(e.clientX-drag[0])*.008;goal.el=Math.max(.05,Math.min(1.45,goal.el+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];});
+ren.domElement.addEventListener('wheel',e=>{e.preventDefault();goal.dist=Math.max(1.6,Math.min(16,goal.dist*Math.exp(e.deltaY*.0012)));},{passive:false});
+function resize(){const w=host.clientWidth,h=host.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(focus<0)focusOn(-1);}
+addEventListener('resize',resize);resize();focusOn(-1);
+
+let last=performance.now(),T=0;const v=new THREE.Vector3();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  const walk=$('walk').checked,spin=$('spin').checked;
+  pawns.forEach((p,i)=>{
+    const ph=T*8+i;
+    p.legs[0].rotation.x=walk?Math.sin(ph)*.6:0;p.legs[1].rotation.x=walk?-Math.sin(ph)*.6:0;
+    p.g.position.y=walk?Math.abs(Math.sin(ph))*.03:0;p.fl.rotation.z=walk?Math.sin(ph)*.08:0;
+    if(spin)p.g.rotation.y+=dt*.9;else p.g.rotation.y*=Math.pow(.001,dt);   /* hết xoay thì về chính diện */
+    if(p.skin)p.skin.update(T);
+  });
+  const k=1-Math.pow(.0008,dt);
+  for(const f of['az','el','dist','tx','tz','ty'])cur[f]+=(goal[f]-cur[f])*k;
+  cam.position.set(cur.tx+cur.dist*Math.sin(cur.az)*Math.cos(cur.el),cur.ty+cur.dist*Math.sin(cur.el),cur.tz+cur.dist*Math.cos(cur.az)*Math.cos(cur.el));
+  cam.lookAt(cur.tx,cur.ty,cur.tz);
+  ren.render(scene,cam);
+  const W=host.clientWidth,Hh=host.clientHeight;
+  pawns.forEach((p,i)=>{v.set(p.x,-.02,p.z+.62).project(cam);labs[i].style.left=((v.x+1)/2*W)+'px';labs[i].style.top=((1-v.y)/2*Hh+4)+'px';labs[i].style.display=v.z<1?'block':'none';});
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>

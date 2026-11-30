@@ -23,6 +23,7 @@ const R3D=(()=>{
 
   const q=id=>document.getElementById(id);
   const colorOfSeat=s=>{const g=G;if(!g)return 0;const i=g.seatOf.indexOf(s);return i>=0?g.colors[i]:0;};
+  const skinOfSeat=s=>{const i=G&&G.seatOf?G.seatOf.indexOf(s):-1;const id=i>=0&&G.skins?G.skins[i]:'';return typeof PSkin!=='undefined'&&PSkin.valid(id)?id:'';};
   const nameOfSeat=s=>{const i=G?G.seatOf.indexOf(s):-1;return i>=0?(G.names[i]||'Người chơi'):'?';};
   const hexOfSeat=s=>(RC.PALETTE[colorOfSeat(s)]||RC.PALETTE[0]).hex;
   const allSeats=()=>{const st=G.st;return[...new Set([...(st.order||[]),...(st.out||[])])].sort((a,b)=>a-b);};
@@ -37,11 +38,11 @@ const R3D=(()=>{
     const col=new THREE.Color(pal.hex),tex=Pawns.faceTex(pal.hex,pal.dark?'#ffffff':'#111111');   /* nền mặt = màu thân; mặt trắng khi tối, đen khi sáng */
     const mat=new THREE.MeshStandardMaterial({color:col,roughness,metalness:.001});
     const bodyMat=new THREE.MeshStandardMaterial({color:0xffffff,map:tex,roughness,metalness:.001});
-    const m=new THREE.Group(),legs=[];
+    const m=new THREE.Group(),legs=[],ears=[];
     const body=new THREE.Mesh(bodyG,bodyMat);body.position.y=-cy+.5;m.add(body);
     const earG=new THREE.ConeGeometry(.08,.12,3),legG=new THREE.CylinderGeometry(.025,.025,.35,16);
     for(const d of[-1,1]){
-      const ear=new THREE.Mesh(earG,mat);ear.rotation.x=Math.PI/3;ear.position.set(d*.16,.5+H+rad-cy,.1);m.add(ear);
+      const ear=new THREE.Mesh(earG,mat);ear.rotation.x=Math.PI/3;ear.position.set(d*.16,.5+H+rad-cy,.1);m.add(ear);ears.push(ear);
       const leg=new THREE.Mesh(legG,mat),pv=new THREE.Group();leg.position.y=-.175;pv.add(leg);pv.position.set(d*.18,-cy+.5,0);m.add(pv);legs.push(pv);
     }
     m.traverse(o=>{if(o.isMesh)o.castShadow=true;});
@@ -52,7 +53,10 @@ const R3D=(()=>{
     const ring=new THREE.Mesh(new THREE.RingGeometry(.4,.52,40),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
     ring.rotation.x=-Math.PI/2;ring.position.y=.012;ring.renderOrder=1;g.add(ring);
     Stage.scene.add(g);
-    return{seat,g,fl,legs,ring,r:-1,c:-1,q:[],moving:false,t:1,dur:.8,fx:0,fz:0,dx:0,dz:0,px:0,pz:0,lat:0,jump:false,air:1,cyc:1.5,ez:1,sway:0,roll:0,flips:1,fyaw:0,yaw:0,tyaw:0,sj:0,sk2:0,sq:.2,
+    /* skin quân (trang trí): của ghế này theo server (G.skins theo slot); chạm vào thân qua m/legs/ears nên ẩn/lăn/bay theo quân */
+    let skin=null;const sid=skinOfSeat(seat);
+    if(sid&&typeof PawnSkins!=='undefined'){try{skin=PawnSkins.apply(sid,{m,legs,ears},{lights:true});}catch(e){skin=null;}}
+    return{seat,skin,g,fl,legs,ring,r:-1,c:-1,q:[],moving:false,t:1,dur:.8,fx:0,fz:0,dx:0,dz:0,px:0,pz:0,lat:0,jump:false,air:1,cyc:1.5,ez:1,sway:0,roll:0,flips:1,fyaw:0,yaw:0,tyaw:0,sj:0,sk2:0,sq:.2,
       fall:false,vy:0,delay:0,cel:null,win:false,gy:undefined,van:-1,gone:false,fmat:[mat,bodyMat],tex};
   }
   function place(s,r,c){
@@ -534,6 +538,7 @@ const R3D=(()=>{
     const dt=sdt;
     const cb=Camera.update(dt);let busy=cb;
     let pb=false;for(const s of pawns)if(s&&pawnUpdate(s,dt))pb=true;
+    for(const s of pawns)if(s&&s.skin){s.skin.update(now/1000);if(s.skin.animated&&s.g.visible)pb=true;}   /* skin có hiệu ứng (đèn, chong chóng…): vẽ liên tục */
     const wb=Walls.update(dt),hb=Stage.updateHints(dt),fb=Fireworks.update(dt),gb=Walls.pulse(dt),rb=typeof RouteView!=='undefined'&&RouteView.update(dt);
     if(decor){flagWave(now/1000);busy=true;}
     if(Camera.fol>=0&&(!pawns[Camera.fol]||pawns[Camera.fol].gone)){Camera.resetView();hud();}   /* quân đang bám đã biến mất */
@@ -571,7 +576,7 @@ const R3D=(()=>{
   function exit(){
     if(!active)return;
     active=false;clearInterval(clock);clock=0;clearTimeout(flashT);clearTimeout(noticeT);notice='';offline=new Set();clearTimeout(pendTimer);
-    for(const s of pawns){if(!s)continue;Stage.scene.remove(s.g);for(const m of s.fmat)m.dispose();if(s.tex)s.tex.dispose();s.ring.geometry.dispose();s.ring.material.dispose();}
+    for(const s of pawns){if(!s)continue;if(s.skin){try{s.skin.dispose();}catch(e){}}Stage.scene.remove(s.g);for(const m of s.fmat)m.dispose();if(s.tex)s.tex.dispose();s.ring.geometry.dispose();s.ring.material.dispose();}
     pawns=[];Walls.clear();Walls.hideGhost();Fireworks.stop();clearBoard();Stage.setHints([]);Stage.setLabels([]);
     Camera.ext=null;Camera.fol=-1;Camera.sub=null;Camera.face=false;   /* trả camera về cho Classic (Pawns.list chỉ có 2 quân) */
     q('bEval').hidden=false;q('rmOpp').hidden=true;

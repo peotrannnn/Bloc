@@ -38,6 +38,7 @@ const App={
     const net=this.cfg.net,a=net?[null,null]:this.cfg.ai;   /* online: cfg.net={conn,you,snap}; phe do server bốc thăm nên không swap */
     S.ai=!net&&this.cfg.swap&&Math.random()<.5?[a[1],a[0]]:a.slice();
     S.me=net?net.you:S.ai.indexOf(null);
+    S.skinNew=null;S.skins=this.skinsFor(net);   /* skin quân (trang trí): mình = skin đang chọn, đối thủ online = skin server báo, máy = không; máy đấu máy không có */
     S.view=S.me>=0?S.me:(Math.random()<.5?0:1);   /* người chơi: nhìn từ phe mình; máy đấu máy: ngẫu nhiên */
     S.pl=[{r:N-1,c:HALF},{r:0,c:HALF}];
     S.ws={h:new Uint8Array(WN*WN),v:new Uint8Array(WN*WN)};
@@ -53,7 +54,7 @@ const App={
   newGameBuild(){
     const net=this.cfg.net;
     Sfx.stopAll();this.buildTerrain(net&&net.map);
-    Walls.clear();Badges.clear();Marks.clear();RouteView.clear();Perf.reset();Review.reset();Fireworks.stop();Pawns.reset();if(typeof Blocker!=='undefined')Blocker.clear();Camera.snapHome();Stage.invalidate(true);
+    Walls.clear();Badges.clear();Marks.clear();RouteView.clear();Perf.reset();Review.reset();Fireworks.stop();Pawns.reset();Pawns.setSkin(0,S.skins[0]);Pawns.setSkin(1,S.skins[1]);if(typeof Blocker!=='undefined')Blocker.clear();Camera.snapHome();Stage.invalidate(true);
     this.syncTerrain(true);   /* sau khi quân về chỗ: dấu cổng/bẫy và tấm bẫy về trạng thái đầu ván NGAY (không nhún, không bóng cũ) */
   },
   /* Bước 3: khởi động ván (sau khi cảnh đã làm nóng) */
@@ -233,7 +234,7 @@ const App={
       case'state':if(typeof m.opp==='string')S.net.oppName=m.opp;this.resync(m);return;
       case'rematchStatus':S.net.rematch={me:m.me,opp:m.opp};UI.render();return;
       case'started':   /* đấu lại: server đã đổi phe và bắt đầu ván mới trong cùng phòng */
-        this.cfg.net.you=m.you;this.cfg.net.oppName=m.opp||'';this.cfg.net.map=m.map||null;this.cfg.net.snap=m.snapshot;this.cfg.net.turnLeft=m.turnLeft;this.cfg.net.state=null;
+        this.cfg.net.you=m.you;this.cfg.net.oppName=m.opp||'';this.cfg.net.oppSkin=m.oppSkin||'';this.cfg.net.map=m.map||null;this.cfg.net.snap=m.snapshot;this.cfg.net.turnLeft=m.turnLeft;this.cfg.net.state=null;
         this.newGame(true);return;   /* có màn hình tải riêng; tin đến trong lúc đó xếp hàng (netReady=false) */
       case'reconnecting':S.net.offline=true;this.refresh();return;   /* rớt mạng: khóa thao tác, tự nối lại; nối được thì server gửi 'state' */
       case'opponentStatus':S.net.oppOnline=m.online;UI.render();return;
@@ -323,11 +324,25 @@ const App={
     Pawns.script(i,segs,{r:final.r,c:final.c});
   },
 
+  /* Skin: [mình, đối thủ]. Chỉ ván có người (online hoặc đấu máy); skin lạ/chưa hợp lệ bị bỏ. */
+  skinsFor(net){
+    const a=['',''];if(typeof PSkin==='undefined'||S.me<0)return a;
+    a[S.me]=PSkin.get();
+    if(net&&PSkin.valid(net.oppSkin))a[1-S.me]=net.oppSkin;
+    return a;
+  },
+  /* Người chơi vừa thắng máy → ghi nhận mở khóa skin (Bé Khờ không tính; Mr. Biết mở skin khó). Chỉ ván offline có đúng 1 người. */
+  skinWin(){
+    if(S.net||S.me<0||S.winner!==S.me||typeof PSkin==='undefined')return;
+    const bot=S.ai[1-S.me];if(!bot)return;
+    const got=PSkin.beat(bot);
+    if(got.length)S.skinNew=got;   /* hiện thành thẻ xanh lá trên dòng trạng thái (UI.statusParts) */
+  },
   endTurn(){
     /* chấm nhãn nước vừa đi (lúc này S là thế SAU nước đi, chưa đổi lượt); đang tắt đánh giá thì bỏ qua, đỡ tốn máy */
     if(S.analysis){const rv=Review.judge();if(rv)Badges.show(rv);}else Review.skip();
     S.ply++;
-    if(S.pl[S.turn].r===goalRow(S.turn)){S.over=true;S.winner=S.turn;Fireworks.play(S.pl[S.turn]);Pawns.win(S.turn);Camera.follow(S.turn,true);this.refresh();return;}   /* thắng: pháo bông + camera khóa theo quân thắng */
+    if(S.pl[S.turn].r===goalRow(S.turn)){S.over=true;S.winner=S.turn;Fireworks.play(S.pl[S.turn]);Pawns.win(S.turn);Camera.follow(S.turn,true);this.skinWin();this.refresh();return;}   /* thắng: pháo bông + camera khóa theo quân thắng */
     if(allAI()&&S.ply>=CFG.MAX_PLY){S.over=S.draw=true;this.refresh();return;}
     S.turn=1-S.turn;S.mode='move';S.hov=null;Review.snap();
     if(S.chaos&&CFG.BLOCKER.auto&&!S.net){   /* (offline luôn là Classic nên nhánh này không chạy ngoài lúc thử; online do SERVER chạy lịch) ván offline: người chặn đường xuất hiện / rời đi theo lịch (BlockerPlan); chưa làm được (đang bận...) thì nước sau thử lại. schedule() bên dưới thấy S.event thì không cho máy đi */

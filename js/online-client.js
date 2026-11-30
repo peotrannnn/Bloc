@@ -105,7 +105,7 @@ const Online=(()=>{
 
     function open(){
       const me=new WebSocket(url);ws=me;                       /* me!==ws nghĩa là kết nối cũ đã bị thay: bỏ qua mọi sự kiện của nó */
-      me.onopen=()=>{if(me===ws)send({t:'hello',v:Core.PROTO,token:getToken(),name:getName()});};
+      me.onopen=()=>{if(me===ws)send({t:'hello',v:Core.PROTO,token:getToken(),name:getName(),skin:(typeof PSkin!=='undefined'?PSkin.get():'')});};
       me.onmessage=ev=>{
         if(me!==ws)return;
         let m;try{m=JSON.parse(ev.data);}catch(e){return;}

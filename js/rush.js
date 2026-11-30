@@ -100,7 +100,7 @@ const RushUI=(()=>{
     const st=m.st;R.rebuild(st);
     const first=!game;
     if(Perf.sent){Perf.rtt=performance.now()-Perf.sent;Perf.rttN=(Perf.rttN|0)+1;Perf.sent=0;}
-    game={st,seatOf:m.seatOf,names:m.names,colors:m.colors,you:m.you,slot:m.slot,last:m.last,reason:m.reason,turnLeft:m.turnLeft};
+    game={st,seatOf:m.seatOf,names:m.names,skins:m.skins||[],colors:m.colors,you:m.you,slot:m.slot,last:m.last,reason:m.reason,turnLeft:m.turnLeft};
     if(first||!inGame){if(!inGame&&!entering)enterGame();else if(inGame)R3D.update(game);}
     else R3D.update(game);
   }
