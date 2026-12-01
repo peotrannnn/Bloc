@@ -3880,6 +3880,27 @@ const I18N_DATA={
 "標準",
 "默认"
 ],
+"Sấm chớp khi có nước đi quyết định": [
+"Thunder on decisive moves",
+"Donner bei entscheidenden Zügen",
+"Гром при решающих ходах",
+"決定的な一手で雷",
+"关键一步时打雷闪电"
+],
+"Sấm chớp": [
+"Thunder",
+"Donner",
+"Гром",
+"雷",
+"雷电"
+],
+"Hỗn Loạn: khi một nước đi đảo ngược cục diện hoặc rất hay thì có sấm và chớp nhẹ sau bàn cờ. Tắt nếu bạn nhạy với ánh sáng nhấp nháy.": [
+"Chaos: when a move turns the game around or is brilliant, soft thunder and lightning play behind the board. Turn off if you are sensitive to flashing light.",
+"Chaos: Bei einem spielentscheidenden oder brillanten Zug gibt es leichten Donner und Blitze hinter dem Brett. Ausschalten, falls du empfindlich auf Lichtblitze bist.",
+"Хаос: когда ход переворачивает партию или очень хорош, за доской раздаётся гром и мягко вспыхивает молния. Отключите, если вы чувствительны к вспышкам света.",
+"カオス：局面をひっくり返す一手や好手で、盤の後ろに雷と弱い稲光が走ります。点滅光に敏感な方はオフにしてください。",
+"混乱模式：当一步棋扭转局势或非常精彩时，棋盘后方会有雷声和轻微闪电。如果你对闪光敏感，请关闭。"
+],
 "Skin": [
 "Skin",
 "Skin",
@@ -3928,6 +3949,48 @@ const I18N_DATA={
 "Открыт новый скин",
 "新しいスキンを解放",
 "解锁新皮肤"
+],
+"Đồ họa": [
+"Graphics",
+"Grafik",
+"Графика",
+"グラフィック",
+"画质"
+],
+"Tự động": [
+"Auto",
+"Automatisch",
+"Авто",
+"自動",
+"自动"
+],
+"Đầy đủ": [
+"Full",
+"Voll",
+"Полная",
+"フル",
+"完整"
+],
+"Nhẹ": [
+"Light",
+"Leicht",
+"Лёгкая",
+"軽量",
+"精简"
+],
+"Tự động: game tự chuyển sang Nhẹ nếu máy bị đứng hình do đồ họa. Nhẹ: bỏ bộ lọc màu trên bàn cờ, giảm độ phân giải; khử răng cưa chỉ tắt ở lần mở game kế tiếp.": [
+"Auto: the game switches to Light if your device freezes because of graphics. Light: removes the colour filter on the board and lowers resolution; anti-aliasing only turns off the next time you open the game.",
+"Automatisch: Das Spiel wechselt auf Leicht, wenn dein Gerät wegen der Grafik hängt. Leicht: entfernt den Farbfilter auf dem Brett und senkt die Auflösung; Kantenglättung wird erst beim nächsten Start des Spiels deaktiviert.",
+"Авто: игра переключится на «Лёгкую», если устройство зависает из-за графики. Лёгкая: убирает цветовой фильтр на поле и снижает разрешение; сглаживание отключится только при следующем запуске игры.",
+"自動：グラフィックが原因でフリーズした場合、ゲームが自動で「軽量」に切り替わります。軽量：盤面の色フィルターを外し、解像度を下げます。アンチエイリアスは次回起動時から無効になります。",
+"自动：如果设备因图形而卡死，游戏会自动切换为“精简”。精简：移除棋盘上的色彩滤镜并降低分辨率；抗锯齿将在下次打开游戏时关闭。"
+],
+"Máy bạn vừa bị đứng hình do đồ họa. Game đã tự chuyển sang đồ họa Nhẹ (đổi lại ở Cài đặt → Đồ họa).": [
+"Your device just froze because of graphics. The game switched to Light graphics (change it back in Settings → Graphics).",
+"Dein Gerät ist gerade wegen der Grafik hängen geblieben. Das Spiel hat auf Leichte Grafik umgestellt (änderbar unter Einstellungen → Grafik).",
+"Устройство только что зависло из-за графики. Игра переключилась на лёгкую графику (вернуть можно в Настройках → Графика).",
+"グラフィックが原因でフリーズしました。ゲームは軽量グラフィックに切り替わりました（設定 → グラフィックで戻せます）。",
+"设备刚刚因图形而卡死。游戏已自动切换为精简画质（可在 设置 → 画质 中改回）。"
 ]
 };
 /* Tên bot: tiếng Việt giữ nguyên, ngôn ngữ khác hiện bản không dấu (tự sinh) */

@@ -202,6 +202,15 @@ const Sfx=(function(){
     charge:(d,t,v,o)=>{osc(d,'sawtooth',70,230,t,.8,.07*v,.3,500);nz(d,'bandpass',300,1800,.8,t,.85,.1*v,.4);},
     beam:(d,t,v,o)=>{osc(d,'sine',2600,1100,t,.16,.05*v,.004,4000);nz(d,'bandpass',4000,1500,1,t,.18,.04*v,.01);},
     crackle:(d,t,v,o)=>{nz(d,'highpass',rnd(3500,6000),4000,.5,t,.02,.05*v,.001);},
+    /* ===== Khoảnh khắc quyết định (js/clutch.js): sấm. "Tách" khô lúc chớp, rồi tiếng rền trầm lăn xa và tắt dần. Không phát ra từ vị trí nào (pan giữa) ===== */
+    thunder:(d,t,v,o)=>{
+      nz(d,'highpass',2400,1200,.6,t,.05,.22*v,.001);                 /* cú tách đầu tiên */
+      nz(d,'bandpass',900,300,.8,t+.01,.18,.16*v,.002);
+      nz(d,'lowpass',950,160,.6,t+.03,1.1,.5*v,.03,true);              /* tiếng nổ rền trầm */
+      nz(d,'lowpass',520,70,.5,t+.35,2.1,.4*v,.25,true);               /* rền kéo dài, vang xa */
+      nz(d,'lowpass',380,60,.5,t+1.05,1.9,.2*v,.4,true);              /* dư âm lăn đến sau */
+      osc(d,'sine',62*o.r,34*o.r,t+.02,1.6,.3*v,.01,180);             /* tầng trầm sâu, rung ngực */
+    },
     /* ===== Kết thúc ===== */
     cheer:(d,t,v,o)=>{chime(d,[523,659,784,1047],.11,.5,.1*v,'sine',t);chime(d,[1047],.5,.9,.04*v,'sine',t+.4);},
     lose:(d,t,v,o)=>{chime(d,[392,330,262],.2,.6,.07*v,'sine',t);},

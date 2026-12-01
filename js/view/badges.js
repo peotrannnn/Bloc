@@ -58,6 +58,13 @@ const Badges={
     return this.tex[key]=new THREE.CanvasTexture(cv);
   },
 
+  /* Làm nóng trước (Stage.prewarm): vẽ sẵn cả 13 texture nhãn + tải lên GPU, gắn map cho hai sprite (shader sprite "có map" biên dịch ngay bây giờ). Nếu không,
+     mỗi loại nhãn xuất hiện lần đầu phải vẽ canvas (shadowBlur) + tải texture + có thể biên dịch shader ngay giữa ván. */
+  prewarm(ren){
+    for(const k of Object.keys(CFG.REVIEW.labels)){const t=this.texture(k);try{if(ren&&ren.initTexture)ren.initTexture(t);}catch(e){}}
+    for(const k of this.slots)if(!k.s.material.map){k.s.material.map=this.texture('best');k.s.material.needsUpdate=true;}
+  },
+
   /* Hiện nhãn cho kết quả res của Review.judge() */
   show(res){
     const B=CFG.REVIEW;

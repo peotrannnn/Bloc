@@ -1,0 +1,4 @@
+/* [CLUTCH] Lớp sấm chớp phía sau nền (js/clutch.js). Nằm trong #board, TRƯỚC #host trong DOM nên bàn cờ/quân/tường luôn nằm trên;
+   chỉ lộ ra ở phần trong suốt của khung 3D. Không chặn chuột. Ẩn hẳn (hidden) khi không có hiệu ứng nên không tốn gì. */
+#ltn{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#ltn[hidden]{display:none}

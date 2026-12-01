@@ -23,6 +23,9 @@ const Loading={
       requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,120);
     });
   },
+  /* Hạ độ đặc xuống ~99,5% trong lúc Stage.prewarmPresent: màn hình tải đặc hoàn toàn khiến Chrome bỏ qua (occlusion culling) các lớp nằm dưới,
+     nên đường trình chiếu của bàn cờ (filter CSS, #ltn, mix-blend) không được làm nóng. 99,5% vẫn che kín mắt người chơi. */
+  warm(on){if(this.el)this.el.classList.toggle('warming',!!on);},
   show(title,text,pct){
     if(!this.init())return;
     clearTimeout(this.timer);

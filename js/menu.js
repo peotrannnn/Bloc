@@ -51,9 +51,13 @@ const Menu={
   /* Danh sách đối thủ dạng nút chọn một */
   fillPve(){
     const box=$('pveList');box.textContent='';
-    for(const a of AIs.list){
+    /* Xếp từ yếu → mạnh theo tỉ lệ thắng đo bằng tools/tournament.js --all (30 ván/cặp); số thanh | = tỉ lệ thắng/10 (tối thiểu 1). Bot mới chưa có trong bảng thì nằm cuối. */
+    const RANK={dumb:[0,1],keeper:[34.8,3],thug:[41.1,4],basic:[43.0,4],mirror:[46.3,5],control:[51.5,5],defender:[57.4,6],gambler:[60.4,6],attacker:[68.5,7],biet:[97.0,10]};
+    const ord=AIs.list.slice().sort((x,y)=>((RANK[x.id]||[999])[0])-((RANK[y.id]||[999])[0]));
+    for(const a of ord){
       const b=document.createElement('button');
       b.textContent=a.name;if(a.desc){b.dataset.tn=a.name;b.dataset.tip=a.desc;}b.setAttribute('role','radio');
+      const lv=RANK[a.id];if(lv){const d=document.createElement('span');d.className='dif';d.textContent='|'.repeat(lv[1]);b.appendChild(d);}
       b.onclick=()=>{this.pveId=a.id;this.markPve();};
       b.dataset.id=a.id;box.appendChild(b);
     }

@@ -19,6 +19,8 @@
 <link rel="stylesheet" href="css/rush.css">
 <link rel="stylesheet" href="css/pskin.css">
 <link rel="stylesheet" href="css/perf.css">
+<link rel="stylesheet" href="css/gfx.css">
+<link rel="stylesheet" href="css/clutch.css">
 </head>
 <body>
 <header>
@@ -39,6 +41,8 @@
     <div id="evW"></div><i id="evMid"></i>
     <span id="evBt"></span><span id="evWt"></span>
   </div>
+  <!-- Sấm chớp "khoảnh khắc quyết định" (js/clutch.js): nằm SAU bàn cờ (trước #host trong DOM), chỉ lộ qua phần trong suốt của khung 3D -->
+  <canvas id="ltn" hidden aria-hidden="true"></canvas>
   <div id="host"></div>
   <!-- Lớp phủ chẩn đoán kiểu F3 (phím F, js/perf.js): chữ nổi không khung ở hai bên + biểu đồ dưới đáy; không chặn chuột; màu theo theme/biome như chat. -->
   <div id="pf" hidden aria-hidden="true">
@@ -282,6 +286,9 @@ Rush: Chế độ chơi lên tới 4 người.">Chế độ
 <script src="js/menu-fx.js"></script>
 <script src="js/input.js"></script>
 <script src="js/perf.js"></script>
+<script src="js/gfx.js"></script>
+  <script src="js/stall.js"></script>
+<script src="js/clutch.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

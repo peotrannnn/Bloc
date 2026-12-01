@@ -85,6 +85,7 @@ const RushUI=(()=>{
       R3D.update(game);
       await Loading.step(90,'Làm nóng đồ họa…');
       R3D.prewarm();
+      await Stage.prewarmPresent();
       await Loading.step(100,'Xong!');await Loading.hide(500);
     }catch(e){
       try{Loading.hide(0);}catch(_){}

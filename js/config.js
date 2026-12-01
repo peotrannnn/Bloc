@@ -332,6 +332,24 @@ const CFG={
     }
   },
 
+  /* "Khoảnh khắc quyết định" (js/clutch.js, chỉ Hỗn Loạn): nước đi đảo ngược cục diện hoặc một nước đi hay → sấm + chớp nhẹ sau nền. Người chơi tắt được trong Cài đặt (lưu 'bloc.clutch'). */
+  CLUTCH:{
+    on:true,
+    defer:true,         /* true: chấm nước (Review.judge ≈ 17-80 ms, đồng bộ) lúc trình duyệt rảnh thay vì ngay trong khung quân bắt đầu đi. Test Node đặt false để chạy tuần tự */
+    minPly:8,           /* không chấm trong những nước đầu ván (thế còn mở, xác suất dao động vô nghĩa) */
+    gap:10,             /* hai lần nổ cách nhau tối thiểu chừng này nước (cả hai bên cộng lại): không biến thành mưa bão (đo với AI: ~2 lần/ván 75 nước) */
+    flip:{min:.45},     /* "đảo ngược": xác suất thắng của người vừa đi đổi ≥ mức này VÀ đi qua mốc 50% */
+    great:true,         /* nhãn "Chính xác duy nhất" cũng nổ (nhẹ hơn Thiên tài / đảo ngược) */
+    wait:[.35,2.6],     /* đợi quân đi xong: tối thiểu / tối đa (giây) trước khi nổ, để sấm đến cùng lúc quân đáp xuống */
+    fx:{
+      life:1.7,         /* tổng thời gian hiệu ứng hình (giây) */
+      dim:.34,          /* bầu trời tối đi tối đa chừng này (0..1) */
+      flash:.42,        /* độ sáng đỉnh của chớp (0..1): nhẹ, nằm sau bàn cờ */
+      bolt:.85,         /* độ đậm tia sét */
+      soft:.6           /* hệ số cho nước "hay" (nhẹ hơn đảo ngược, power = 1) */
+    }
+  },
+
   CAM:{pitch:.955,dist:14.1,minPitch:.35,maxPitch:1.45,minZoom:.6,maxZoom:1.6,
        followDist:7,followPitch:.5,followLook:.35,
        faceDist:5.5,facePitch:.3}   /* khi thắng: camera lia ra trước mặt quân thắng, gần hơn và thấp hơn */   /* chế độ bám theo quân: khoảng cách, góc nghiêng, độ cao điểm nhìn */

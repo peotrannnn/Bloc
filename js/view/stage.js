@@ -16,18 +16,62 @@ const Stage={
      → khựng 3-5s trên GPU/driver chậm. Cách làm: nạp sẵn texture + sprite có map, rồi vẽ THẬT một khung với mọi vật tạm thời hiện hết (kể cả bản đồ bóng),
      ép GPU xong việc (finish) rồi trả lại trạng thái ẩn/hiện cũ. Khung này không bao giờ tới mắt người chơi: cùng tác vụ, màn hình tải đang phủ kín. */
   prewarm(){
-    const sc=this.scene,saved=[];
+    const sc=this.scene,R=this.ren,saved=[];
     try{
-      if(typeof Marks!=='undefined')Marks.prewarm(this.ren);
-      this.ren.compile(sc,this.cam);
-      sc.traverse(o=>{saved.push(o,o.visible);o.visible=true;});
-      this.ren.shadowMap.needsUpdate=true;
-      this.ren.render(sc,this.cam);
-      const gl=this.ren.getContext();if(gl&&gl.finish)gl.finish();
+      if(typeof Marks!=='undefined')Marks.prewarm(R);
+      if(typeof Badges!=='undefined'&&Badges.prewarm)Badges.prewarm(R);   /* 13 texture nhãn nước đi + sprite "có map" */
+      if(typeof Clutch!=='undefined'&&Clutch.prewarm)Clutch.prewarm();    /* canvas sấm chớp: cấp phát sẵn, lần nổ đầu không phải cấp phát */
+      R.compile(sc,this.cam);
+      /* Hiện MỌI vật VÀ tắt frustumCulled: nếu không, three.js bỏ qua mọi vật nằm ngoài khung nhìn hiện tại (cả ở lượt vẽ chính lẫn lượt vẽ bản đồ bóng),
+         nên shader đổ bóng, texture và geometry của chúng KHÔNG được nạp lên GPU, rồi nạp dồn lúc vật đó vào tầm nhìn lần đầu = khựng giữa ván. */
+      sc.traverse(o=>{saved.push(o,o.visible,o.frustumCulled);o.visible=true;o.frustumCulled=false;});
+      R.shadowMap.needsUpdate=true;
+      R.render(sc,this.cam);
+      const gl=R.getContext();this.fence(gl);
     }catch(e){}
-    for(let i=0;i<saved.length;i+=2)saved[i].visible=saved[i+1];
+    for(let i=0;i<saved.length;i+=3){saved[i].visible=saved[i+1];saved[i].frustumCulled=saved[i+2];}
     this.shadowDirty=true;this.invalidate(true);
+    this.warmed=true;this.sig=this.sigNow();
   },
+  /* Hàng rào GPU: đọc 1 điểm ảnh buộc GPU làm xong MỌI lệnh trước đó (finish() trong Chrome không phải lúc nào cũng chặn tới khi xong). */
+  fence(gl){
+    try{if(gl&&gl.readPixels){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,this._px||(this._px=new Uint8Array(4)));return;}}catch(e){}
+    try{if(gl&&gl.finish)gl.finish();}catch(e){}
+  },
+
+  /* Làm nóng đường TRÌNH CHIẾU (prewarm() ở trên chỉ làm nóng đường VẼ). Cú đứng 5-6 s mà luồng JS rảnh (LoAF: script 0, blocking 0) là trình duyệt/GPU kẹt
+     ở phần compositor: bề mặt trung gian cho `filter` CSS trên canvas, lớp #ltn (sấm chớp) hiện lần đầu, thanh #evalbar (mix-blend-mode), swap chain, MSAA resolve.
+     Những thứ đó chỉ được tạo khi khung THẬT được present, mà màn hình tải đặc (#000) che nên Chrome bỏ qua các lớp bị che (occlusion culling).
+     Cách làm: (1) Loading.warm(true) hạ độ đặc xuống ~99,5% (người chơi không thấy bàn cờ nhưng compositor không được bỏ qua), (2) hiện tạm #ltn + #evalbar,
+     (3) vẽ n khung THẬT, mỗi khung có hàng rào GPU rồi chờ rAF để present, (4) trả lại mọi thứ. Gọi SAU prewarm(), lúc màn hình tải còn phủ. */
+  async prewarmPresent(n){
+    n=n||3;
+    const R=this.ren,sc=this.scene,saved=[],tmp=[];
+    const frame=()=>new Promise(r=>{let d=false;const f=()=>{if(!d){d=true;r();}};try{requestAnimationFrame(()=>setTimeout(f,0));}catch(e){}setTimeout(f,150);});   /* tab ẩn: rAF không chạy → đồng hồ dự phòng */
+    const t0=performance.now();
+    try{
+      if(typeof Loading!=='undefined'&&Loading.warm)Loading.warm(true);
+      if(typeof Clutch!=='undefined'&&Clutch.warmShow)Clutch.warmShow();
+      for(const id of['evalbar']){const el=typeof document!=='undefined'&&document.getElementById?document.getElementById(id):null;if(el&&el.hidden){el.hidden=false;tmp.push(el);}}
+      sc.traverse(o=>{saved.push(o,o.visible,o.frustumCulled);o.visible=true;o.frustumCulled=false;});
+      for(let i=0;i<n;i++){
+        R.shadowMap.needsUpdate=(i===0);
+        R.render(sc,this.cam);
+        this.fence(R.getContext());
+        await frame();
+      }
+    }catch(e){}
+    for(let i=0;i<saved.length;i+=3){saved[i].visible=saved[i+1];saved[i].frustumCulled=saved[i+2];}
+    for(const el of tmp)el.hidden=true;
+    try{if(typeof Clutch!=='undefined'&&Clutch.warmHide)Clutch.warmHide();}catch(e){}
+    try{if(typeof Loading!=='undefined'&&Loading.warm)Loading.warm(false);}catch(e){}
+    this.shadowDirty=true;this.invalidate(true);
+    try{if(typeof Perf!=='undefined')Perf.note('làm nóng trình chiếu',performance.now()-t0);}catch(e){}
+  },
+
+  /* Dấu vân tay những thứ làm ĐỔI tập shader: số đèn (đèn cảnh sát của skin) + biome (vật liệu địa hình). Khác lần prewarm trước = cần làm nóng lại trước khi vào ván. */
+  sigNow(){let n=0;this.scene.traverse(o=>{if(o.isLight)n++;});return n+'|'+(typeof S!=='undefined'&&S.mapInfo?S.mapInfo.biome:'');},
+  stale(){return !this.warmed||this.sig!==this.sigNow();},
 
   invalidate(shadows){this.need=3;if(shadows)this.shadowDirty=true;},
 
@@ -37,8 +81,13 @@ const Stage={
   init(host){
     this.scene=new THREE.Scene();
     this.cam=new THREE.PerspectiveCamera(40,1,.1,100);
-    const ren=this.ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
-    ren.setPixelRatio(Math.min(devicePixelRatio,2));
+    const lite=typeof Gfx!=='undefined'&&Gfx.lite();   /* chế độ đồ họa Nhẹ (js/gfx.js): tắt MSAA + pixelRatio 1; MSAA chỉ đổi được lúc tạo renderer */
+    /* powerPreference: máy có 2 GPU (laptop Optimus/AMD switchable) thì dùng GPU rời thay vì GPU tích hợp; máy chỉ 1 GPU thì không đổi gì */
+    const ren=this.ren=new THREE.WebGLRenderer({antialias:!lite,alpha:true,powerPreference:'high-performance'});
+    ren.setPixelRatio(Math.min(devicePixelRatio,lite?1:2));
+    /* ghi lại mất/khôi phục ngữ cảnh WebGL (driver reset): three.js tự khôi phục, ta chỉ cần biết để đối chiếu với cú đứng */
+    ren.domElement.addEventListener('webglcontextlost',()=>{try{Stall.add('mất ngữ cảnh WebGL',0,{});}catch(e){}});
+    ren.domElement.addEventListener('webglcontextrestored',()=>{try{Stall.add('khôi phục ngữ cảnh WebGL',0,{});this.warmed=false;this.invalidate(true);}catch(e){}});
     ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
     ren.shadowMap.autoUpdate=false;
     host.appendChild(ren.domElement);
@@ -191,7 +240,15 @@ const Stage={
   },
 
   render(){
-    this.ren.shadowMap.needsUpdate=this.shadowDirty;this.shadowDirty=false;
-    this.ren.render(this.scene,this.cam);
+    const R=this.ren,pg=this.warmed&&R.info?R.info.programs:null,n0=pg?pg.length:0,t0=performance.now(),sh=this.shadowDirty;
+    R.shadowMap.needsUpdate=sh;this.shadowDirty=false;
+    R.render(this.scene,this.cam);
+    const dt=performance.now()-t0;
+    if(dt>250&&typeof Stall!=='undefined'){const i=R.info||{},rr=i.render||{};Stall.add('vẽ (renderer.render)',dt,{calls:rr.calls,triangles:rr.triangles,programs:i.programs?i.programs.length:0,shadowMapUpdated:sh});}   /* kẹt NGAY trong lệnh vẽ: GPU/driver, biên dịch shader, nạp texture */
+    /* Lưới an toàn: có shader MỚI biên dịch sau prewarm = prewarm còn sót thứ gì đó (đây chính là nguồn khựng 1-5s giữa ván). Ghi ra console để lần sau biết đúng lúc nào. */
+    if(pg&&pg.length>n0){
+      const ms=dt;
+      try{Perf.note('shader biên dịch giữa ván (+'+(pg.length-n0)+')',ms,true);}catch(e){console.warn('[bloc] shader biên dịch giữa ván (+'+(pg.length-n0)+'): '+ms.toFixed(0)+' ms');}
+    }
   }
 };

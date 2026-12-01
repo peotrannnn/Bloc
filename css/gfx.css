@@ -1,0 +1,7 @@
+/* [GFX] Chế độ đồ họa Nhẹ (js/gfx.js): bớt việc cho compositor/GPU. Áp ngay, không biên dịch lại shader. */
+body.gfx-lite #host canvas{filter:none!important}                       /* bộ lọc màu theo biome trên canvas WebGL (bề mặt trung gian trong compositor) */
+body.gfx-lite #board::after{display:none}                                /* vignette phủ lên canvas */
+body.gfx-lite #evBt,body.gfx-lite #evWt{mix-blend-mode:normal;text-shadow:0 0 2px #000,0 0 2px #000}   /* mix-blend-mode đọc lại nền = phải dựng nhóm cô lập trên canvas */
+#gfxToast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,12px);z-index:60;max-width:min(92vw,520px);box-sizing:border-box;padding:10px 14px;
+  background:#000;color:var(--g,#fff);border:1px solid var(--g,#fff);font-size:13px;line-height:1.4;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#gfxToast.on{opacity:1;transform:translate(-50%,0)}

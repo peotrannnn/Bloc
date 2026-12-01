@@ -190,6 +190,7 @@ footer button.rm2:not(:disabled){animation-duration:1s}
 #menu .opts button:hover:not(:disabled)::before{color:inherit}
 #menu .opts button[aria-pressed="true"]{background:var(--g);color:#000;box-shadow:none;text-shadow:none;font-weight:700}
 #menu .opts button[aria-pressed="true"]::before{content:">  ";color:#000}
+#menu .opts button .dif{float:right;letter-spacing:1px}
 #menu .row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;color:var(--mut)}
 #menu .row select{min-width:130px}
 
@@ -208,6 +209,7 @@ footer button.rm2:not(:disabled){animation-duration:1s}
     linear-gradient(90deg,rgba(var(--gr),.045) 1px,transparent 1px) 0 0/36px 36px,#000;
   opacity:1;transition:opacity .18s}
 #loading[hidden]{display:none}
+#loading.warming{opacity:.995;transition:none}   /* Stage.prewarmPresent: không đặc 100% để compositor vẫn dựng các lớp bên dưới */
 #loading.out{opacity:0;pointer-events:none}
 .ldbox{width:min(300px,86vw);display:flex;flex-direction:column;align-items:center;gap:14px}
 .ldtitle{font-size:15px;font-weight:700;letter-spacing:.08em;text-shadow:var(--glow)}

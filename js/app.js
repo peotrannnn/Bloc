@@ -22,8 +22,10 @@ const App={
       if(show){
         await Loading.step(P[2],'Biên dịch shader…');
         const T2=performance.now();Stage.prewarm();Perf.note('biên dịch shader',performance.now()-T2);
+        await Loading.step(P[3],'Làm nóng đồ họa…');
+        await Stage.prewarmPresent();   /* đường TRÌNH CHIẾU (compositor, filter canvas, #ltn, #evalbar): vẽ vài khung thật dưới màn hình tải */
         await Loading.step(P[3],'Sẵn sàng');
-      }
+      }else if(Stage.stale())Stage.prewarm();   /* đấu lại offline: không có màn hình tải, nhưng nếu số đèn/biome đổi thì vẫn làm nóng ngay đây thay vì để shader biên dịch giữa ván */
       this.newGameFinish();
     }finally{
       Perf.note('ván mới (tổng)',performance.now()-T0);
@@ -55,7 +57,7 @@ const App={
   newGameBuild(){
     const net=this.cfg.net;
     Sfx.stopAll();this.buildTerrain(net&&net.map);
-    Walls.clear();Badges.clear();Marks.clear();RouteView.clear();Perf.reset();Review.reset();Fireworks.stop();Pawns.reset();Pawns.setSkin(0,S.skins[0]);Pawns.setSkin(1,S.skins[1]);if(typeof Blocker!=='undefined')Blocker.clear();Camera.snapHome();Stage.invalidate(true);
+    Walls.clear();Badges.clear();Marks.clear();RouteView.clear();Perf.reset();Review.reset();if(typeof Clutch!=='undefined')Clutch.reset();Fireworks.stop();Pawns.reset();Pawns.setSkin(0,S.skins[0]);Pawns.setSkin(1,S.skins[1]);if(typeof Blocker!=='undefined')Blocker.clear();Camera.snapHome();Stage.invalidate(true);
     this.syncTerrain(true);   /* sau khi quân về chỗ: dấu cổng/bẫy và tấm bẫy về trạng thái đầu ván NGAY (không nhún, không bóng cũ) */
   },
   /* Bước 3: khởi động ván (sau khi cảnh đã làm nóng) */
@@ -194,7 +196,7 @@ const App={
     S.mode='move';S.use=null;S.tgt=null;S.hov=null;S.last=[null,null];S.animLock=false;S.event=null;   /* dựng lại ván: quân đặt thẳng vào chỗ, không còn hoạt ảnh nào để đợi */
     S.net.wait=false;S.net.offline=false;S.net.reason=m.reason||null;
     S.net.deadline=!S.over&&m.turnLeft?Date.now()+m.turnLeft:0;S.net.rematch=m.rematch||{me:false,opp:false};
-    Walls.clear();Badges.clear();Marks.clear();RouteView.clear();Perf.reset();Review.reset();Fireworks.stop();Pawns.reset();Camera.snapHome();Stage.invalidate(true);
+    Walls.clear();Badges.clear();Marks.clear();RouteView.clear();Perf.reset();Review.reset();if(typeof Clutch!=='undefined')Clutch.reset();Fireworks.stop();Pawns.reset();Camera.snapHome();Stage.invalidate(true);
     if(S.chaos){   /* Hỗn Loạn: tường có thể bị búa/cuốc chim gỡ nên không dựng theo nhật ký; snapshot có sẵn chủ tường (p) và các khe bị phá (dead) */
       for(const w of m.snapshot.walls)Walls.add(w.o,w.r,w.c,w.p||0,true);
       for(const d of m.snapshot.dead||[])Walls.rubble(d.o,d.r,d.c);
@@ -249,6 +251,7 @@ const App={
      Bản đầu: quân nhảy thẳng tới ô cuối; fx (slide/launch/gate/stuck) để dành cho hoạt ảnh sau. */
   netApplyChaos(m){
     const a=m.action||{};
+    if(typeof Clutch!=='undefined')Clutch.begin(m);   /* chụp thế cờ TRƯỚC nước đi để sau đó chấm xem có phải "khoảnh khắc quyết định" không (sấm chớp) */
     if(m.inv)S.inv=m.inv.map(b=>b.slice());if(m.bonus)S.bonus=m.bonus.slice();   /* túi đồ + giày: công khai, server gửi nguyên trạng thái */
     for(const e of m.fx||[])if(e.t==='chest'&&S.terr)S.terr[e.cell[0]*N+e.cell[1]]=0;   /* rương mở: ô thành ô thường (hình 3D mở nắp + biến mất do đoạn 'chest' của quân lo) */
     if(a.wall){setW(a.wall.o,a.wall.r,a.wall.c,1);if(S.wo)S.wo[a.wall.o][a.wall.r*WN+a.wall.c]=m.by+1;Walls.add(a.wall.o,a.wall.r,a.wall.c,m.by);}
@@ -297,6 +300,7 @@ const App={
     this.refresh();
     /* Server báo người chặn đường (fx {t:'blocker',cell:[r,c]} vào / {t:'blocker',leave:true} rời): bắt đầu sự kiện, chờ hai quân diễn xong (eventTick) */
     for(const e of m.fx||[])if(e.t==='blocker'&&S.chaos&&!S.over){   /* Classic không có người chặn đường: bỏ qua nếu lỡ nhận */if(e.leave)this.blockerLeave();else if(e.cell)this.blockerEvent(e.cell[0]*N+e.cell[1]);}
+    if(typeof Clutch!=='undefined')Clutch.end(m);   /* S đã là thế SAU nước đi: chấm; đảo ngược / nước hay thì sấm chớp (hiệu ứng, không đổi luật) */
   },
   /* Dựng kịch bản chuyển động của quân i từ nước đi + hiệu ứng ô server gửi (fx, theo đúng thứ tự xảy ra):
        bước tới ô (walk) → [trượt băng (slide)] → [bẫy hất (launch)] / [dịch chuyển cổng (blink)].
@@ -580,7 +584,7 @@ const App={
       Menu.leaveRoom();Online.setLastRoom(null);S.net=null;
     }
     if(typeof BgAudio!=='undefined')BgAudio.stop();
-    Sfx.stopAll();Sfx.setBiome(null);UI.closeAsk();if(typeof Guide!=='undefined')Guide.close(true);Chat.reset();clearTimeout(this.timer);clearInterval(this.tick);this.aiTok++;if(AIWorker.reset)AIWorker.reset();S.event=null;UI.theme(null);if(typeof Weather!=='undefined')Weather.set(null);Menu.show('scHome');
+    Sfx.stopAll();Sfx.setBiome(null);if(typeof Clutch!=='undefined')Clutch.reset();UI.closeAsk();if(typeof Guide!=='undefined')Guide.close(true);Chat.reset();clearTimeout(this.timer);clearInterval(this.tick);this.aiTok++;if(AIWorker.reset)AIWorker.reset();S.event=null;UI.theme(null);if(typeof Weather!=='undefined')Weather.set(null);Menu.show('scHome');
   },
 
   /* ----- Phím tắt (dùng ev.code nên đúng cả khi bật bộ gõ tiếng Việt) -----

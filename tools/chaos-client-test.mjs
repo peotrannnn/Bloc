@@ -32,13 +32,13 @@ function makeClient(){
     Walls:{add(o,r,c,p){log.walls.push({o,r,c,p});},clear(){log.walls.length=0;},showGhost(){},hideGhost(){},showTarget(){},rubble(){},remove(){log.removed++;}},
     Badges:{clear(){},show(){}},Perf:{on:false,sent:0,rtt:0,note(){},reset(){},route(){},tick(){}},RouteView:{init(){},clear(){},update:()=>false},Marks:{set(){},clear(){},beam(){},update(){return false;},pop(){log.pops++;}},Review:{reset(){},snap(){},skip(){},judge(){return null;}},
     Fireworks:{stop(){},play(p){log.won.push(p);}},
-    Pawns:{reset(){},place(i){log.place.push(i);},win(){},script(){},quiet(){return true;},list:[{},{}]},
+    Pawns:{reset(){},setSkin(){},place(i){log.place.push(i);},win(){},script(){},quiet(){return true;},list:[{},{}]},
     Camera:{snapHome(){},follow(){},cycle(){},toggleFollow(){},ty:0,lock(){},unlock(){}},
     Blocker:{clear(){},sync(){},update(){return false;},pick:()=>-1,s:null,enter(c,cb){log.blk.push('E');cb.onArrive();cb.onDone();},leave(cb){log.blk.push('L');cb.onGo();cb.onDone();}},   /* hoạt ảnh diễn xong ngay */
     Terrain:{openChest(){log.chests++;},syncChests(){},setBiome(b){log.biome=b;},setPieces(l){log.pieces=l;},setTraps(v){log.traps.push(v);},setGateBlocked(){},fireTrap(){},flashGate(){},update(){return false;}},
     Input:{slotAtPointer:()=>null,targetAtPointer:()=>null},AIs:{},AIWorker:{}};
-  ctx.globalThis=ctx;vm.createContext(ctx);
-  for(const f of['js/config.js','js/util.js','js/state.js','js/core.js','js/rules.js','js/blocker-plan.js']){vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});}
+  ctx.globalThis=ctx;delete ctx.Review;vm.createContext(ctx);   /* Review/Eval/Clutch THẬT (không giả): sấm chớp "khoảnh khắc quyết định" chạy thật trong từng nước online */
+  for(const f of['js/config.js','js/util.js','js/state.js','js/core.js','js/rules.js','js/blocker-plan.js','js/eval.js','js/review.js','js/clutch.js']){vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});}
   let app=fs.readFileSync(path.join(root,'js/app.js'),'utf8');
   app=app.replace(/\nUI\.init\(\);Menu\.init\(\);App\.bind\(\);requestAnimationFrame\(App\.frame\);\s*$/,'\n');
   if(/App\.bind\(\)/.test(app))throw new Error('không bỏ được dòng khởi động của app.js');
@@ -67,15 +67,19 @@ async function playGame(biome,seed,maxPlies,opts){
   const A=rm.connect(),B=rm.connect(),cl=makeClient(),{S,App}=cl;
   await rm.say(A,{t:'hello',v:HELLO_V,token:tok('A')});await rm.say(B,{t:'hello',v:HELLO_V,token:tok('B')});
   const st0=A.inbox.find(m=>m.t==='started');
-  const stats={plies:0,hidden:0,stuckMe:0,rejects:0,badRejects:0,sync:0,over:false,items:{boots:0,glove:0,hammer:0,pick:0},chests:0,extra:0,lowMap:false,onLow:0,onHigh:0};
+  const stats={plies:0,hidden:0,stuckMe:0,rejects:0,badRejects:0,sync:0,over:false,items:{boots:0,glove:0,hammer:0,pick:0},chests:0,extra:0,ltn:0,lowMap:false,onLow:0,onHigh:0};
   const conn={action(){},sync(){stats.sync++;},rematch(){},resign(){}};
   App.cfg={ai:[null,null],net:{conn,you:st0.you,snap:st0.snapshot,turnLeft:st0.turnLeft,state:null,mode:'chaos',map:st0.map}};
   App.newGameState();App.newGameBuild();App.newGameFinish();App.netReady=true;App.ready=true;App.busy=false;   /* newGame() giờ là async (màn hình tải): gọi thẳng ba bước dựng ván */
   A.inbox=A.inbox.filter(m=>m.t!=='started');
   const truth=()=>rm.logic.st,me=st0.you;
   stats.lowMap=Array.from(truth().terr).includes(9);
+  let lastLtn=-99;
   const check=where=>{
     const st=truth();
+    const lp=cl.get('Clutch.lastPly');   /* sấm chớp: mỗi lần nổ ghi lastPly = ply lúc nổ; không bao giờ nổ khi có quân nấp cỏ hoặc quá sớm */
+    if(lp!==lastLtn&&lp>=0){stats.ltn++;ck(!S.hid[0]&&!S.hid[1],`${biome}/${seed} ${where}: sấm chớp nổ lúc có quân nấp cỏ (lộ thông tin)`);ck(lp>=cl.get('CFG.CLUTCH.minPly'),`${biome}/${seed} ${where}: sấm chớp nổ quá sớm (ply ${lp})`);}
+    lastLtn=lp;
     for(const q of st.pl){const h=RC.lvl(st,q.r,q.c);if(h===1)stats.onLow++;else if(h===2)stats.onHigh++;}   /* quân thật sự đứng trên đá thấp/cao (server) */
     ck(S.ply===st.ply&&S.turn===st.turn,`${biome}/${seed} ${where}: ply/turn ${S.ply}/${S.turn} ≠ ${st.ply}/${st.turn}`);
     ck(S.left[0]===st.left[0]&&S.left[1]===st.left[1],`${biome}/${seed} ${where}: số tường còn lại lệch`);
@@ -161,15 +165,16 @@ async function playGame(biome,seed,maxPlies,opts){
 }
 
 console.log('1. Ván hoàn chỉnh với từng biome (client ↔ server thật)');
-const tot={lowGames:0,onLow:0,onHigh:0,games:0,plies:0,hidden:0,stuckMe:0,rejects:0,badRejects:0,over:0,chests:0,removed:0,extra:0,items:{boots:0,glove:0,hammer:0,pick:0}};
+const tot={ltn:0,lowGames:0,onLow:0,onHigh:0,games:0,plies:0,hidden:0,stuckMe:0,rejects:0,badRejects:0,over:0,chests:0,removed:0,extra:0,items:{boots:0,glove:0,hammer:0,pick:0}};
 for(const biome of['balanced','forest','mountain','snow','river','desert','random']){
   for(let seed=1;seed<=10;seed++){
     const s=await playGame(biome,seed*7919+biome.length,260,{resyncEvery:seed%2?0:9});
-    tot.games++;tot.lowGames+=s.lowMap?1:0;tot.onLow+=s.onLow;tot.onHigh+=s.onHigh;tot.plies+=s.plies;tot.hidden+=s.hidden;tot.stuckMe+=s.stuckMe;tot.rejects+=s.rejects;tot.badRejects+=s.badRejects;tot.over+=s.over?1:0;tot.chests+=s.chests;tot.removed+=s.removed;tot.extra+=s.extra;for(const k in s.items)tot.items[k]+=s.items[k];
+    tot.games++;tot.ltn+=s.ltn;tot.lowGames+=s.lowMap?1:0;tot.onLow+=s.onLow;tot.onHigh+=s.onHigh;tot.plies+=s.plies;tot.hidden+=s.hidden;tot.stuckMe+=s.stuckMe;tot.rejects+=s.rejects;tot.badRejects+=s.badRejects;tot.over+=s.over?1:0;tot.chests+=s.chests;tot.removed+=s.removed;tot.extra+=s.extra;for(const k in s.items)tot.items[k]+=s.items[k];
   }
 }
 console.log(`   ${tot.games} ván · ${tot.plies} nước · ${tot.over} ván kết thúc · lượt đối thủ bị che ${tot.hidden} · lượt mình đứng yên ${tot.stuckMe} · bị từ chối ${tot.rejects}`);
 console.log(`   rương mở ${tot.chests} · tường bị gỡ/phá ${tot.removed} · lượt thêm của giày ${tot.extra} · client dùng: giày ${tot.items.boots}, găng ${tot.items.glove}, búa ${tot.items.hammer}, cuốc ${tot.items.pick}`);
+ok1(tot.ltn>0,`sấm chớp "khoảnh khắc quyết định" có nổ trong ván online thật (${tot.ltn} lần/${tot.games} ván) mà S vẫn khớp server từng nước`);
 ok1(tot.chests>0,'có rương được mở (server gửi fx chest, client cập nhật địa hình + túi đồ khớp)');
 ok1(tot.removed>0&&tot.extra>0,'có tường bị búa/cuốc chim gỡ và có lượt thêm của giày');
 ok1(tot.items.boots>0&&tot.items.hammer>0&&tot.items.pick>0,'client đã dùng giày, búa và cuốc chim (găng chỉ 15% quà nên không bắt buộc; đã phủ ở items-test/items-room)');
