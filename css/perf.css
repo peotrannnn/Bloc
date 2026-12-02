@@ -2,7 +2,12 @@
    KHÔNG khung, KHÔNG nền: chữ nổi thẳng trên bàn cờ, viền bóng đen 4 phía + quầng sáng theme để đọc được trên mọi biome. Nằm TRONG #board nên ăn biến màu theme/biome
    như chat và Hướng dẫn. Không chặn chuột. Cột trái chừa lề cho thanh đánh giá (#evalbar ở mép trái giữa bàn); cột phải ở góc trên phải; biểu đồ (canvas) dưới đáy bên trái. */
 #pf{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;color:var(--g);font-family:var(--font);font-size:12px;line-height:1.5;
-  --sh:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 5px #000,0 0 9px rgba(0,0,0,.7)}
+  --shc:#000;--pbg:rgba(0,0,0,.24);
+  --sh:-1px -1px 0 var(--shc),1px -1px 0 var(--shc),-1px 1px 0 var(--shc),1px 1px 0 var(--shc),0 0 5px var(--shc),0 0 9px var(--shc)}
+/* Biome SÁNG (Sa mạc, Tuyết): chữ màu tối nên viền phải SÁNG (màu nền biome) — viền đen dày quanh chữ đen làm chữ lem thành vệt đậm, rất khó đọc. */
+body[data-biome="desert"] #pf,body[data-biome="snow"] #pf{--shc:var(--bg);--pbg:rgba(255,255,255,.38);
+  --sh:-1px -1px 0 var(--shc),1px -1px 0 var(--shc),-1px 1px 0 var(--shc),1px 1px 0 var(--shc),0 0 3px var(--shc)}
+body[data-biome="desert"] #pf .pfh b,body[data-biome="snow"] #pf .pfh b{color:color-mix(in srgb,var(--c) 55%,#000);text-shadow:var(--sh)}
 #pf[hidden]{display:none}
 #pf .pfcol{position:absolute;top:8px;left:38px;max-width:calc(50% - 44px);display:flex;flex-direction:column;text-shadow:var(--sh)}
 #pf .pfcol.pfr{left:auto;right:10px;align-items:flex-end;text-align:right;max-width:calc(50% - 16px)}
@@ -20,10 +25,10 @@
 #pf .pfn{color:var(--mut);font-size:11px;margin-top:3px}
 #pf .pfn::before{content:"* "}
 /* đường về đích: mỗi quân một khối, vạch trái (phải với cột phải) là màu đường vẽ trên bàn */
-#pf .pfp{--c:var(--g);border-left:3px solid var(--c);padding:0 0 0 7px;margin-top:4px;text-align:left;filter:drop-shadow(0 0 3px #000)}
+#pf .pfp{--c:var(--g);border-left:3px solid var(--c);padding:0 0 0 7px;margin-top:4px;text-align:left;filter:drop-shadow(0 0 3px var(--shc))}
 #pf .pfp.out{opacity:.5}
 #pf .pfh{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
-#pf .pfd{width:8px;height:8px;background:var(--c);display:inline-block;align-self:center;box-shadow:0 0 6px var(--c),0 0 0 1px #000}
+#pf .pfd{width:8px;height:8px;background:var(--c);display:inline-block;align-self:center;box-shadow:0 0 6px var(--c),0 0 0 1px var(--shc)}
 #pf .pfn1{font-weight:700;color:var(--g2);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pf .pfh b{color:var(--c);font-size:14px;text-shadow:0 0 6px var(--c),var(--sh)}
 #pf .pfs2 b{font-size:12px;color:var(--g2);text-shadow:var(--sh)}
